@@ -1,0 +1,472 @@
+// Soul Love & Earth CRM — database schema
+//
+// Covers every Phase 1 module so later milestones don't need a redesign:
+//   1. Customer Master        (Customer, Interaction)
+//   2. Enquiry Management     (Enquiry, EnquiryStageChange)
+//   3. Requirement Sheet      (RequirementSheet, RequirementItem, Attachment)
+//   4. Quotation Engine       (Product, Quotation, QuotationItem)
+//   5. Orders & Payments      (Order, OrderItem, Payment)
+// Milestone 2–3 (built now): Customer Master + Enquiry Management.
+// Milestone 4–7 (schema only, UI to follow): Requirements, Quotations, Orders, Payments.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── Users & roles ─────────────────────────────
+
+enum Role {
+  ADMIN // system configuration, users, permissions
+  MANAGEMENT // business-wide records and reports
+  SALES // enquiries, requirements, quotations, orders
+  ACCOUNTS // payments and transactions
+  MARKETING // segmentation and campaigns (Phase 2)
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(SALES)
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  customersCreated    Customer[]           @relation("CustomerCreatedBy")
+  enquiriesAssigned   Enquiry[]            @relation("EnquiryAssignee")
+  enquiriesCreated    Enquiry[]            @relation("EnquiryCreatedBy")
+  interactions        Interaction[]
+  stageChanges        EnquiryStageChange[]
+  requirementSheets   RequirementSheet[]
+  quotationsCreated   Quotation[]          @relation("QuotationCreatedBy")
+  quotationsApproved  Quotation[]          @relation("QuotationApprovedBy")
+  ordersCreated       Order[]
+  paymentsRecorded    Payment[]
+  attachmentsUploaded Attachment[]
+}
+
+// Human-readable sequential IDs (SLE-C-00001, ENQ-00001, QTN-00001, ORD-00001 …).
+// Incremented atomically inside the same transaction that creates the record.
+model Counter {
+  key   String @id
+  value Int    @default(0)
+}
+
+// ───────────────────────────── Module 1: Customer Master ─────────────────────────────
+
+enum CustomerCategory {
+  INDIVIDUAL
+  BUSINESS
+  CORPORATE
+  RESELLER
+  WHOLESALE
+  OTHER
+}
+
+enum LeadSource {
+  WEBSITE
+  WHATSAPP
+  PHONE
+  EMAIL
+  INSTAGRAM
+  FACEBOOK
+  REFERRAL
+  WALK_IN
+  EXHIBITION
+  SHOPIFY
+  OTHER
+}
+
+model Customer {
+  id              String           @id @default(cuid())
+  code            String           @unique // SLE-C-00001
+  name            String
+  phone           String
+  phoneNormalized String // last 10 digits; duplicate detection + search (see normalizePhone)
+  altPhone        String?
+  email           String?
+  businessName    String?
+  gstin           String?
+  addressLine     String?
+  city            String?
+  state           String?
+  country         String?          @default("India")
+  pincode         String?
+  category        CustomerCategory @default(INDIVIDUAL)
+  source          LeadSource       @default(OTHER) // how the customer first found SLE
+  notes           String?
+
+  firstEnquiryAt    DateTime?
+  lastInteractionAt DateTime?
+
+  // Consent captured now so Phase 2 campaigns can respect opt-in from day one.
+  emailOptIn    Boolean @default(false)
+  whatsappOptIn Boolean @default(false)
+
+  // Reserved for Phase 2 Shopify linking.
+  shopifyCustomerId String? @unique
+
+  createdById String?
+  createdBy   User?    @relation("CustomerCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  enquiries         Enquiry[]
+  interactions      Interaction[]
+  requirementSheets RequirementSheet[]
+  quotations        Quotation[]
+  orders            Order[]
+
+  @@index([name])
+  @@index([phoneNormalized])
+  @@index([email])
+  @@index([lastInteractionAt])
+}
+
+enum InteractionType {
+  CALL
+  WHATSAPP
+  EMAIL
+  MEETING
+  NOTE
+  SYSTEM // auto-logged events: enquiry created, stage changed, etc.
+}
+
+model Interaction {
+  id         String          @id @default(cuid())
+  customerId String
+  customer   Customer        @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  enquiryId  String?
+  enquiry    Enquiry?        @relation(fields: [enquiryId], references: [id], onDelete: SetNull)
+  type       InteractionType
+  summary    String
+  occurredAt DateTime        @default(now())
+  userId     String?
+  user       User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt  DateTime        @default(now())
+
+  @@index([customerId, occurredAt])
+  @@index([enquiryId])
+}
+
+// ───────────────────────────── Module 2: Enquiry Management ─────────────────────────────
+
+enum EnquiryStage {
+  NEW
+  CONTACTED
+  REQUIREMENT_RECEIVED
+  QUOTATION_PENDING
+  QUOTATION_SENT
+  NEGOTIATION
+  CONVERTED
+  LOST
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model Enquiry {
+  id              String       @id @default(cuid())
+  code            String       @unique // ENQ-00001
+  customerId      String
+  customer        Customer     @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  source          LeadSource
+  receivedAt      DateTime     @default(now())
+  productInterest String // interested product(s), free text
+  productCategory String?
+  description     String?
+  stage           EnquiryStage @default(NEW)
+  priority        Priority     @default(MEDIUM)
+  nextFollowUpOn  DateTime?    @db.Date
+  lostReason      String?
+  closedAt        DateTime? // set when stage becomes CONVERTED or LOST
+
+  assignedToId String?
+  assignedTo   User?   @relation("EnquiryAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdById  String?
+  createdBy    User?   @relation("EnquiryCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  stageChanges      EnquiryStageChange[]
+  interactions      Interaction[]
+  requirementSheets RequirementSheet[]
+  quotations        Quotation[]
+
+  @@index([stage])
+  @@index([assignedToId, stage])
+  @@index([nextFollowUpOn])
+  @@index([customerId])
+  @@index([receivedAt])
+}
+
+model EnquiryStageChange {
+  id          String        @id @default(cuid())
+  enquiryId   String
+  enquiry     Enquiry       @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  fromStage   EnquiryStage?
+  toStage     EnquiryStage
+  note        String?
+  changedById String?
+  changedBy   User?         @relation(fields: [changedById], references: [id], onDelete: SetNull)
+  changedAt   DateTime      @default(now())
+
+  @@index([enquiryId, changedAt])
+}
+
+// ───────────────────────────── Module 3: Requirement Sheet (schema only) ─────────────────────────────
+
+model RequirementSheet {
+  id                 String    @id @default(cuid())
+  code               String    @unique // REQ-00001
+  customerId         String
+  customer           Customer  @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  enquiryId          String?
+  enquiry            Enquiry?  @relation(fields: [enquiryId], references: [id], onDelete: SetNull)
+  customization      String?
+  deliveryLocation   String?
+  expectedDeliveryOn DateTime? @db.Date
+  budget             Decimal?  @db.Decimal(12, 2)
+  remarks            String?
+  createdById        String?
+  createdBy          User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  items       RequirementItem[]
+  attachments Attachment[]
+  quotations  Quotation[]
+
+  @@index([customerId])
+  @@index([enquiryId])
+}
+
+model RequirementItem {
+  id                 String           @id @default(cuid())
+  requirementSheetId String
+  requirementSheet   RequirementSheet @relation(fields: [requirementSheetId], references: [id], onDelete: Cascade)
+  productId          String?
+  product            Product?         @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productName        String
+  productCategory    String?
+  quantity           Int
+  specifications     String?
+  sortOrder          Int              @default(0)
+}
+
+// Files live in cloud storage; this row holds the pointer + metadata.
+model Attachment {
+  id                 String            @id @default(cuid())
+  storageKey         String
+  fileName           String
+  mimeType           String
+  sizeBytes          Int
+  requirementSheetId String?
+  requirementSheet   RequirementSheet? @relation(fields: [requirementSheetId], references: [id], onDelete: Cascade)
+  uploadedById       String?
+  uploadedBy         User?             @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt          DateTime          @default(now())
+}
+
+// ───────────────────────────── Module 4: Quotation Engine (schema only) ─────────────────────────────
+
+model Product {
+  id               String   @id @default(cuid())
+  sku              String?  @unique
+  name             String
+  category         String?
+  description      String?
+  unitPrice        Decimal  @db.Decimal(12, 2)
+  taxRatePct       Decimal  @default(0) @db.Decimal(5, 2)
+  active           Boolean  @default(true)
+  // Reserved for Phase 2 Shopify product sync.
+  shopifyProductId String?  @unique
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  requirementItems RequirementItem[]
+  quotationItems   QuotationItem[]
+  orderItems       OrderItem[]
+
+  @@index([name])
+  @@index([category])
+}
+
+enum QuotationStatus {
+  DRAFT
+  PENDING_APPROVAL
+  SENT
+  VIEWED
+  ACCEPTED
+  REJECTED
+  REVISED // superseded by a newer version
+}
+
+model Quotation {
+  id                 String            @id @default(cuid())
+  code               String            @unique // QTN-00001 (revisions: QTN-00001-R2)
+  version            Int               @default(1)
+  previousVersionId  String?           @unique
+  previousVersion    Quotation?        @relation("QuotationRevision", fields: [previousVersionId], references: [id], onDelete: SetNull)
+  nextVersion        Quotation?        @relation("QuotationRevision")
+  customerId         String
+  customer           Customer          @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  enquiryId          String?
+  enquiry            Enquiry?          @relation(fields: [enquiryId], references: [id], onDelete: SetNull)
+  requirementSheetId String?
+  requirementSheet   RequirementSheet? @relation(fields: [requirementSheetId], references: [id], onDelete: SetNull)
+  status             QuotationStatus   @default(DRAFT)
+  currency           String            @default("INR")
+  issuedOn           DateTime          @default(now()) @db.Date
+  validUntil         DateTime?         @db.Date
+  subtotal           Decimal           @default(0) @db.Decimal(12, 2)
+  discountTotal      Decimal           @default(0) @db.Decimal(12, 2)
+  taxTotal           Decimal           @default(0) @db.Decimal(12, 2)
+  shipping           Decimal           @default(0) @db.Decimal(12, 2)
+  grandTotal         Decimal           @default(0) @db.Decimal(12, 2)
+  terms              String?
+  notes              String?
+  pdfStorageKey      String?
+  sentAt             DateTime?
+  viewedAt           DateTime?
+  respondedAt        DateTime?
+  createdById        String?
+  createdBy          User?             @relation("QuotationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  approvedById       String?
+  approvedBy         User?             @relation("QuotationApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  items QuotationItem[]
+  order Order?
+
+  @@index([customerId])
+  @@index([enquiryId])
+  @@index([status])
+}
+
+model QuotationItem {
+  id             String    @id @default(cuid())
+  quotationId    String
+  quotation      Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  productId      String?
+  product        Product?  @relation(fields: [productId], references: [id], onDelete: SetNull)
+  description    String
+  quantity       Int
+  unitPrice      Decimal   @db.Decimal(12, 2)
+  discountAmount Decimal   @default(0) @db.Decimal(12, 2)
+  taxRatePct     Decimal   @default(0) @db.Decimal(5, 2)
+  lineTotal      Decimal   @db.Decimal(12, 2)
+  sortOrder      Int       @default(0)
+}
+
+// ───────────────────────────── Module 5: Orders & Payments (schema only) ─────────────────────────────
+
+enum OrderStatus {
+  CONFIRMED
+  PAYMENT_PENDING
+  PROCESSING
+  DISPATCHED
+  DELIVERED
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PARTIALLY_PAID
+  PAID
+  REFUNDED
+}
+
+model Order {
+  id                 String        @id @default(cuid())
+  code               String        @unique // ORD-00001
+  customerId         String
+  customer           Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  quotationId        String?       @unique
+  quotation          Quotation?    @relation(fields: [quotationId], references: [id], onDelete: SetNull)
+  orderedOn          DateTime      @default(now()) @db.Date
+  status             OrderStatus   @default(CONFIRMED)
+  currency           String        @default("INR")
+  orderValue         Decimal       @db.Decimal(12, 2)
+  // Denormalised from Payment rows (recomputed on every payment write) so lists
+  // can filter/sort by outstanding balance without aggregating.
+  amountPaid         Decimal       @default(0) @db.Decimal(12, 2)
+  paymentStatus      PaymentStatus @default(UNPAID)
+  expectedDeliveryOn DateTime?     @db.Date
+  deliveredOn        DateTime?     @db.Date
+  deliveryAddress    String?
+  notes              String?
+  // Reserved for Phase 2 Shopify order sync.
+  shopifyOrderId     String?       @unique
+  createdById        String?
+  createdBy          User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  items    OrderItem[]
+  payments Payment[]
+
+  @@index([customerId])
+  @@index([status])
+  @@index([paymentStatus])
+}
+
+model OrderItem {
+  id          String   @id @default(cuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String?
+  product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  description String
+  quantity    Int
+  unitPrice   Decimal  @db.Decimal(12, 2)
+  lineTotal   Decimal  @db.Decimal(12, 2)
+  sortOrder   Int      @default(0)
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  UPI
+  CARD
+  CHEQUE
+  OTHER
+}
+
+enum PaymentType {
+  ADVANCE
+  PARTIAL
+  FINAL
+  REFUND
+}
+
+model Payment {
+  id           String        @id @default(cuid())
+  orderId      String
+  order        Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  type         PaymentType
+  method       PaymentMethod
+  amount       Decimal       @db.Decimal(12, 2)
+  paidOn       DateTime      @db.Date
+  reference    String? // UTR / cheque no. / transaction id
+  notes        String?
+  recordedById String?
+  recordedBy   User?         @relation(fields: [recordedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime      @default(now())
+
+  @@index([orderId])
+  @@index([paidOn])
+}

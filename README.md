@@ -1,0 +1,111 @@
+# Soul Love & Earth — CRM
+
+Phase 1 of the SLE CRM (see `SLE_CRM_Development_Plan.pdf`).
+
+| Milestone | Module | Status |
+|---|---|---|
+| 1 | Database design & architecture | ✅ Schema for **all five** Phase 1 modules |
+| 2 | Customer Master | ✅ Built |
+| 3 | Enquiry Management | ✅ Built |
+| 4 | Requirement Sheet | Schema ready, screens next |
+| 5 | Quotation Engine | Schema ready, screens next |
+| 6 | Order Management | Schema ready, screens next |
+| 7 | Payment Tracking | Schema ready, screens next |
+| 8 | Testing & deployment | — |
+
+## What works today
+
+**Customer Master**
+- Unique customer IDs (`SLE-C-00001`, …) allocated inside a transaction, so concurrent saves never collide.
+- Name, phone, email, business details (business name, GSTIN, address), category, enquiry source, notes.
+- First-enquiry date and last-interaction date are maintained automatically.
+- Search across name, business, email, customer ID, city and phone, plus filters for category and source.
+- Duplicate detection on phone number. Matching uses the last 10 digits, so `+91 98765 43210`, `098765 43210` and `9876543210` are treated as the same number. Staff can override it with "Create anyway".
+- Unified profile showing enquiries, the full interaction timeline (calls, WhatsApp, email, meetings, notes, plus automatic system events) and purchase history (fills in once Orders is built).
+- WhatsApp/email opt-in is captured now, so Phase 2 campaigns can respect consent from day one.
+
+**Enquiry Management**
+- Manual enquiry creation with source, date/time, product of interest and category. You can pick an existing customer (type-ahead search) or create a new customer in the same form.
+- Assignment to a team member, priority (Low/Medium/High/Urgent), next follow-up date.
+- Pipeline stages: New Enquiry → Contacted → Requirement Received → Quotation Pending → Quotation Sent → Negotiation → Converted / Lost. Moving an enquiry to Lost requires a reason.
+- **Pipeline board** with drag and drop (each card also has a stage dropdown for keyboard and touch use).
+- Every stage change and reassignment is recorded in the stage history and the customer's timeline.
+- Enquiry list with quick views: My open, Follow-ups due today, Overdue, Unassigned. Also filters for stage, assignee, priority and source.
+
+**Dashboard**: open enquiries, new this week, overdue follow-ups, 90-day conversion rate, my follow-ups due, pipeline by stage, enquiries by source.
+
+**Access control**: email/password sign-in with role-based permissions.
+
+| Role | Customers | Enquiries | Team & access |
+|---|---|---|---|
+| Admin | edit | edit | ✅ |
+| Management | edit | edit | — |
+| Sales | edit | edit | — |
+| Accounts | view + log interactions | — | — |
+| Marketing | view + log interactions | — | — |
+
+Permissions live in [src/lib/permissions.ts](src/lib/permissions.ts) and are enforced on every page and every server action, not just hidden in the UI.
+
+## Running locally
+
+Requires Node 20+.
+
+```bash
+npm install
+npm run db:dev                          # starts a local Postgres (Prisma dev server) in the background
+npx prisma migrate dev                  # creates the tables
+npm run db:seed -- --demo               # admin + demo team + 15 sample customers / 20 enquiries
+npm run dev                             # http://localhost:3000
+```
+
+`.env` is already set up for the local database. For any other environment, copy `.env.example` and fill it in.
+
+**Sign in:** `admin@sle.local` / `ChangeMe-Admin-2026`. Demo team members `priya@`, `rahul@`, `meera@` and `accounts@sle.local` use `Demo-Password-2026`. All demo data is fictional. Leave out `--demo` to seed only the admin account and sample products.
+
+Other scripts: `npm run typecheck`, `npm run lint`, `npm run build`, `npm run db:studio` (browse the database).
+
+## Configuration
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string |
+| `AUTH_SECRET` | Signs session cookies. At least 32 random characters (`openssl rand -base64 32`). |
+| `APP_TIMEZONE` | Business timezone used for display and for deciding "today" / "overdue". Default `Asia/Kolkata`. |
+| `APP_CURRENCY` | Default `INR`. |
+
+## Architecture
+
+- **Next.js 16** (App Router, Cache Components) with React Server Components. Mutations are Server Actions in [src/server/actions/](src/server/actions/) and reads are in [src/server/queries/](src/server/queries/).
+- **PostgreSQL + Prisma 7**. The schema is in [prisma/schema.prisma](prisma/schema.prisma) and migrations are in `prisma/migrations/`.
+- **Auth**: bcrypt password hashes and a signed, httpOnly JWT session cookie ([src/lib/session.ts](src/lib/session.ts)). [src/proxy.ts](src/proxy.ts) bounces signed-out visitors to the login page. [src/lib/auth.ts](src/lib/auth.ts) re-checks the user against the database on every request, so deactivating someone or changing their role takes effect immediately.
+- **Validation**: Zod schemas in [src/lib/validation.ts](src/lib/validation.ts), shared by every form.
+- **Dates**: date-only fields (follow-ups, delivery dates) are stored as calendar dates. Timestamps are interpreted in `APP_TIMEZONE` ([src/lib/time.ts](src/lib/time.ts)).
+
+### Data model at a glance
+
+```
+User ──< Enquiry (assignedTo)          Customer ──< Interaction (timeline)
+Customer ──< Enquiry ──< EnquiryStageChange
+Customer ──< RequirementSheet ──< RequirementItem, Attachment
+Customer ──< Quotation ──< QuotationItem       (versioned: Quotation.previousVersion)
+Quotation ──1 Order ──< OrderItem, Payment     (Order.amountPaid / paymentStatus kept in sync)
+Product  ── referenced by requirement, quotation and order items
+```
+
+Phase 2 hooks already exist in the schema: consent flags, `shopifyCustomerId`, `shopifyProductId` and `shopifyOrderId`.
+
+## Deploying
+
+Any Node host with PostgreSQL works (for example Vercel + Neon/Supabase, Render, or Railway). Steps:
+
+1. Set `DATABASE_URL` and a fresh `AUTH_SECRET`.
+2. Run `npm run db:deploy` to apply migrations.
+3. Run `npm run db:seed` once. Set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` first to choose the admin login.
+4. Run `npm run build && npm start`.
+
+## Before go-live (not yet done)
+
+- Rate-limit the login form.
+- A password-change screen for users (today an admin resets passwords from Team & access).
+- Customer categories and lead sources are fixed lists. Confirm them with SLE; they're quick to change in the schema.
+- File storage for requirement-sheet images (needed in Milestone 4).
