@@ -38,6 +38,7 @@ async function navItems(): Promise<{ items: NavItem[]; user: Awaited<ReturnType<
     items.push({ href: "/enquiries/pipeline", label: "Pipeline" });
     items.push({ href: "/enquiries", label: "Enquiries", exact: true });
   }
+  if (can(user.role, "lead:manage")) items.push({ href: "/admin/leads", label: "Lead capture" });
   if (can(user.role, "user:manage")) items.push({ href: "/admin/users", label: "Team & access" });
   return { items, user };
 }

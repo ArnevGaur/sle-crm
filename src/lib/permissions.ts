@@ -7,6 +7,7 @@ const PERMISSIONS = {
   "enquiry:view": ["ADMIN", "MANAGEMENT", "SALES"],
   "enquiry:edit": ["ADMIN", "MANAGEMENT", "SALES"],
   "interaction:log": ["ADMIN", "MANAGEMENT", "SALES", "ACCOUNTS", "MARKETING"],
+  "lead:manage": ["ADMIN", "MANAGEMENT"],
   "user:manage": ["ADMIN"],
 } as const satisfies Record<string, readonly Role[]>;
 

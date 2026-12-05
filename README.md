@@ -32,6 +32,14 @@ Phase 1 of the SLE CRM (see `SLE_CRM_Development_Plan.pdf`).
 - Every stage change and reassignment is recorded in the stage history and the customer's timeline.
 - Enquiry list with quick views: My open, Follow-ups due today, Overdue, Unassigned. Also filters for stage, assignee, priority and source.
 
+**Automatic lead capture** (Lead capture page, Admin & Management)
+- **Facebook & Instagram lead ads** arrive through a signed Meta webhook. A catch-up import pulls leads from the last 1–90 days, for example ones that came in before setup.
+- **Website / WordPress forms** post to a secret-protected webhook. Common field names are recognised automatically (Contact Form 7, WPForms, Elementor, Zapier); any other answers are kept on the enquiry.
+- Each lead is stored before it is processed, so nothing is lost if Meta is briefly unreachable. Failed leads are retried by a daily job or with the Retry button.
+- The same lead arriving twice is skipped.
+- Customers are matched by phone (last 10 digits) or email. A repeat lead within 14 days is added to that customer's open enquiry instead of opening a new one.
+- New enquiries go to `LEAD_ASSIGNEE_EMAIL` if set, otherwise to Enquiries → Unassigned.
+
 **Dashboard**: open enquiries, new this week, overdue follow-ups, 90-day conversion rate, my follow-ups due, pipeline by stage, enquiries by source.
 
 **Access control**: email/password sign-in with role-based permissions.
@@ -54,7 +62,7 @@ Requires Node 20+.
 npm install
 npm run db:dev                          # starts a local Postgres (Prisma dev server) in the background
 npx prisma migrate dev                  # creates the tables
-npm run db:seed -- --demo               # admin + demo team + 15 sample customers / 20 enquiries
+npx prisma db seed -- --demo              # admin + demo team + 15 sample customers / 20 enquiries
 npm run dev                             # http://localhost:3000
 ```
 
@@ -72,6 +80,11 @@ Other scripts: `npm run typecheck`, `npm run lint`, `npm run build`, `npm run db
 | `AUTH_SECRET` | Signs session cookies. At least 32 random characters (`openssl rand -base64 32`). |
 | `APP_TIMEZONE` | Business timezone used for display and for deciding "today" / "overdue". Default `Asia/Kolkata`. |
 | `APP_CURRENCY` | Default `INR`. |
+| `LEAD_FORM_SECRET` | Shared secret for the website-form webhook (`/api/hooks/website`). |
+| `META_APP_SECRET`, `META_VERIFY_TOKEN` | Verify Meta's webhook (`/api/hooks/meta`). |
+| `META_ACCESS_TOKEN`, `META_PAGE_ID` | System-user token and Page ID, used to fetch lead details, connect the Page and run catch-up imports. |
+| `LEAD_ASSIGNEE_EMAIL` | Optional: assign every automatic lead to this user. |
+| `CRON_SECRET` | Protects the daily retry job (`vercel.json`). |
 
 ## Architecture
 

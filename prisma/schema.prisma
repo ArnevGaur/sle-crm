@@ -122,6 +122,7 @@ model Customer {
   requirementSheets RequirementSheet[]
   quotations        Quotation[]
   orders            Order[]
+  leadEvents        LeadEvent[]
 
   @@index([name])
   @@index([phoneNormalized])
@@ -203,6 +204,7 @@ model Enquiry {
   interactions      Interaction[]
   requirementSheets RequirementSheet[]
   quotations        Quotation[]
+  leadEvents        LeadEvent[]
 
   @@index([stage])
   @@index([assignedToId, stage])
@@ -469,4 +471,45 @@ model Payment {
 
   @@index([orderId])
   @@index([paidOn])
+}
+
+// ─── Automatic lead capture ──────────────────────────────────────────────────
+
+enum LeadProvider {
+  META // Facebook / Instagram lead ads
+  WEBSITE // website / WordPress contact forms
+  SHOPIFY
+  WHATSAPP
+}
+
+enum LeadEventStatus {
+  PENDING // stored, not processed yet
+  PROCESSING
+  CREATED // new enquiry created
+  MERGED // added to the customer's existing open enquiry
+  IGNORED // nothing usable (no phone or email)
+  FAILED // will be retried
+}
+
+// Every incoming lead is stored here first, so nothing is lost if processing fails,
+// and (provider, externalId) stops the same lead being imported twice.
+model LeadEvent {
+  id          String          @id @default(cuid())
+  provider    LeadProvider
+  externalId  String
+  payload     Json
+  status      LeadEventStatus @default(PENDING)
+  attempts    Int             @default(0)
+  error       String?
+  customerId  String?
+  customer    Customer?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  enquiryId   String?
+  enquiry     Enquiry?        @relation(fields: [enquiryId], references: [id], onDelete: SetNull)
+  receivedAt  DateTime        @default(now())
+  processedAt DateTime?
+  updatedAt   DateTime        @updatedAt
+
+  @@unique([provider, externalId])
+  @@index([status, receivedAt])
+  @@index([receivedAt])
 }

@@ -3,7 +3,7 @@
  * customers/enquiries so the pipeline has something to show.
  *
  *   npm run db:seed            # only runs if the database has no users yet
- *   npm run db:seed -- --demo  # also adds sample customers + enquiries
+ *   npx prisma db seed -- --demo # also adds sample customers + enquiries
  *
  * All demo data is fictional.
  */
