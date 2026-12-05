@@ -76,7 +76,8 @@ Other scripts: `npm run typecheck`, `npm run lint`, `npm run build`, `npm run db
 
 | Variable | Purpose |
 |---|---|
-| `DATABASE_URL` | PostgreSQL connection string |
+| `DATABASE_URL` | PostgreSQL connection string used by the app. On Supabase, use the **transaction pooler** (port 6543). |
+| `DIRECT_URL` | Optional. Session or direct connection (Supabase port 5432) used by `prisma migrate deploy`. Falls back to `DATABASE_URL`. |
 | `AUTH_SECRET` | Signs session cookies. At least 32 random characters (`openssl rand -base64 32`). |
 | `APP_TIMEZONE` | Business timezone used for display and for deciding "today" / "overdue". Default `Asia/Kolkata`. |
 | `APP_CURRENCY` | Default `INR`. |

@@ -5,7 +5,9 @@ import { PrismaClient } from "@/generated/prisma/client";
 function createClient() {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error("DATABASE_URL is not set");
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+  // Serverless: each instance keeps only a few connections and drops idle ones quickly,
+  // so many short-lived instances can't exhaust the database's connection limit.
+  return new PrismaClient({ adapter: new PrismaPg({ connectionString, max: 3, idleTimeoutMillis: 10_000 }) });
 }
 
 // Reuse one client across hot reloads in dev.
