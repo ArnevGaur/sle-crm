@@ -7,9 +7,16 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/time";
 import { Badge, Card, PageHeader, Skeleton, TableSkeleton, cx } from "@/components/ui";
-import { meta, metaApiReady, metaWebhookReady, pageSubscriptionStatus } from "@/server/leads/meta";
-import { metaImportAction, metaSubscribeAction, processPendingAction, retryLeadAction } from "@/server/actions/leads";
+import { meta, metaApiReady, metaWebhookReady, pageSubscriptionStatus, whatsappSignupReady } from "@/server/leads/meta";
+import {
+  metaImportAction,
+  metaSubscribeAction,
+  processPendingAction,
+  retryLeadAction,
+  type WhatsAppConnection,
+} from "@/server/actions/leads";
 import { ActionButton, ImportForm } from "./lead-actions";
+import { WhatsAppConnect } from "./whatsapp-connect";
 
 export const metadata: Metadata = { title: "Lead capture" };
 
@@ -19,6 +26,7 @@ const STATUS: Record<LeadEventStatus, { label: string; style: string }> = {
   CREATED: { label: "New enquiry", style: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
   MERGED: { label: "Added to open enquiry", style: "bg-teal-50 text-teal-800 ring-teal-200" },
   IGNORED: { label: "Ignored", style: "bg-amber-50 text-amber-800 ring-amber-200" },
+  LOGGED: { label: "Chat logged", style: "bg-stone-50 text-stone-700 ring-stone-300" },
   FAILED: { label: "Failed", style: "bg-red-50 text-red-800 ring-red-200" },
 };
 
@@ -34,7 +42,7 @@ export default function LeadCapturePage() {
     <>
       <PageHeader
         title="Lead capture"
-        subtitle="Leads from Facebook/Instagram lead ads and website forms become enquiries automatically. Repeat leads from the same phone or email are added to that customer's open enquiry instead of creating duplicates."
+        subtitle="Leads from Facebook/Instagram lead ads, WhatsApp and website forms become enquiries automatically. Repeat leads from the same phone or email are added to that customer's open enquiry instead of creating duplicates."
       />
       <Suspense fallback={<TableSkeleton rows={6} />}>
         <Content />
@@ -50,7 +58,8 @@ async function Content() {
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   const base = `${proto}://${host}`;
 
-  const [events, counts] = await loadLeads();
+  const [events, counts, waSetting, lastWa] = await loadLeads();
+  const wa = waSetting?.value as WhatsAppConnection | undefined;
   const count = (s: LeadEventStatus) => counts.find((c) => c.status === s)?._count ?? 0;
   const waiting = count("PENDING") + count("FAILED") + count("PROCESSING");
   const assignee = process.env.LEAD_ASSIGNEE_EMAIL?.trim();
@@ -59,7 +68,7 @@ async function Content() {
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Stat label="New enquiries (30 days)" value={count("CREATED")} />
-        <Stat label="Added to open enquiries" value={count("MERGED")} />
+        <Stat label="Added to open enquiries" value={count("MERGED")} hint={count("LOGGED") ? `+ ${count("LOGGED")} WhatsApp messages logged` : undefined} />
         <Stat label="Ignored" value={count("IGNORED")} hint="No phone or email" />
         <Stat label="Waiting / failed" value={waiting} tone={waiting ? "warn" : undefined} />
       </div>
@@ -113,6 +122,40 @@ async function Content() {
               Call it from the website&apos;s server (WPForms / Contact Form 7 webhook add-on, Elementor, Zapier, Make), not
               from browser JavaScript, so the secret stays private.
             </p>
+          </div>
+        </Card>
+
+        <Card title="WhatsApp" className="lg:col-span-2">
+          <div className="grid grid-cols-1 gap-6 text-sm lg:grid-cols-2">
+            <div className="space-y-4">
+              {wa ? (
+                <p className="text-emerald-800">
+                  Connected: <b>{wa.displayPhone ?? wa.phoneNumberId}</b>
+                  {wa.verifiedName ? <> ({wa.verifiedName})</> : null} since {formatDateTime(new Date(wa.connectedAt))}.
+                  {lastWa ? <> Last message {formatDateTime(lastWa.receivedAt)}.</> : <> No messages received yet.</>}
+                </p>
+              ) : (
+                <p className="text-stone-600">Not connected yet.</p>
+              )}
+              <p className="text-stone-600">
+                Staff keep chatting in the <b>WhatsApp Business app</b> as today. The CRM gets a copy of every message: a
+                message from an unknown number creates a customer and a New enquiry; messages from existing customers,
+                and SLE&apos;s replies from the app, are logged on the customer&apos;s timeline.
+              </p>
+              <Checklist items={[["META_APP_ID", Boolean(meta.appId)], ["META_WA_CONFIG_ID", Boolean(meta.waConfigId)]]} />
+              {whatsappSignupReady() ? (
+                <WhatsAppConnect appId={meta.appId} configId={meta.waConfigId} version={meta.version} />
+              ) : (
+                <p className="text-amber-800">Add META_APP_ID and META_WA_CONFIG_ID in Vercel, then redeploy, to enable the Connect button.</p>
+              )}
+            </div>
+            <div className="space-y-4">
+              <Setting label="Webhook callback URL (same as lead ads)" value={`${base}/api/hooks/meta`} />
+              <p className="text-stone-600">
+                In the Meta app: <b>WhatsApp → Configuration → Webhook</b>, use this URL and <code>META_VERIFY_TOKEN</code>,
+                then subscribe to <b>messages</b> and <b>smb_message_echoes</b>.
+              </p>
+            </div>
           </div>
         </Card>
       </div>
@@ -185,6 +228,8 @@ async function Content() {
 function loadLeads() {
   return Promise.all([
     db.leadEvent.findMany({
+      // Routine chat messages are on the customer timeline; keep this table to leads and problems.
+      where: { status: { not: "LOGGED" } },
       orderBy: { receivedAt: "desc" },
       take: 50,
       include: {
@@ -197,6 +242,8 @@ function loadLeads() {
       where: { receivedAt: { gte: new Date(Date.now() - 30 * 86400_000) } },
       _count: true,
     }),
+    db.appSetting.findUnique({ where: { key: "whatsapp" } }),
+    db.leadEvent.findFirst({ where: { provider: "WHATSAPP" }, orderBy: { receivedAt: "desc" }, select: { receivedAt: true } }),
   ]);
 }
 

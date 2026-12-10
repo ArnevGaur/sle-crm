@@ -3,7 +3,15 @@
 import { refresh } from "next/cache";
 import { requireActionUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { listRecentLeads, meta, metaApiReady, subscribePage } from "@/server/leads/meta";
+import {
+  exchangeSignupCode,
+  graph,
+  listRecentLeads,
+  meta,
+  metaApiReady,
+  subscribePage,
+  whatsappSignupReady,
+} from "@/server/leads/meta";
 import { processLeadEvent, processPendingLeads, recordLeadEvent } from "@/server/leads/intake";
 
 export type LeadActionState = { ok?: string; error?: string };
@@ -70,6 +78,47 @@ export async function metaImportAction(_prev: LeadActionState, formData: FormDat
     return {
       ok: `Found ${leads.length} lead${leads.length === 1 ? "" : "s"} from the last ${days} days; ${added} were new to the CRM.`,
     };
+  } catch (e) {
+    return { error: errorText(e) };
+  }
+}
+
+export type WhatsAppConnection = {
+  wabaId: string;
+  phoneNumberId: string;
+  displayPhone: string | null;
+  verifiedName: string | null;
+  connectedAt: string;
+};
+
+/**
+ * Finishes Embedded Signup: exchanges the one-time code, subscribes our app to the
+ * WhatsApp Business Account's webhooks, and remembers which number is connected.
+ */
+export async function connectWhatsAppAction(input: { code: string; wabaId: string; phoneNumberId: string }): Promise<LeadActionState> {
+  const denied = await guard();
+  if (denied) return denied;
+  if (!whatsappSignupReady()) return { error: "Set META_APP_ID and META_WA_CONFIG_ID first." };
+  const ids = /^\d{5,30}$/;
+  if (!input.code || !ids.test(input.wabaId) || !ids.test(input.phoneNumberId)) {
+    return { error: "Meta didn't return the WhatsApp account details. Please try again." };
+  }
+  try {
+    const token = await exchangeSignupCode(input.code);
+    await graph(`${input.wabaId}/subscribed_apps`, token, { method: "POST" });
+    const phone = await graph<{ display_phone_number?: string; verified_name?: string }>(input.phoneNumberId, token, {
+      params: { fields: "display_phone_number,verified_name" },
+    }).catch(() => ({}) as { display_phone_number?: string; verified_name?: string });
+    const value: WhatsAppConnection = {
+      wabaId: input.wabaId,
+      phoneNumberId: input.phoneNumberId,
+      displayPhone: phone.display_phone_number ?? null,
+      verifiedName: phone.verified_name ?? null,
+      connectedAt: new Date().toISOString(),
+    };
+    await db.appSetting.upsert({ where: { key: "whatsapp" }, create: { key: "whatsapp", value }, update: { value } });
+    refresh();
+    return { ok: `WhatsApp ${value.displayPhone ?? ""} is connected. New messages will appear in the CRM.` };
   } catch (e) {
     return { error: errorText(e) };
   }

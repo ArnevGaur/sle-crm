@@ -10,13 +10,19 @@ import type { MetaLead } from "./normalize";
 //                       pages_show_list, pages_read_engagement, business_management.
 //   META_PAGE_ID        The Facebook Page the lead forms belong to.
 //   META_GRAPH_VERSION  Optional, e.g. "v24.0".
+//   META_APP_ID         App ID (App settings → Basic). Needed for the "Connect WhatsApp" button.
+//   META_WA_CONFIG_ID   Embedded Signup configuration ID (Facebook Login for Business → Configurations).
 export const meta = {
   appSecret: process.env.META_APP_SECRET ?? "",
   verifyToken: process.env.META_VERIFY_TOKEN ?? "",
   accessToken: process.env.META_ACCESS_TOKEN ?? "",
   pageId: process.env.META_PAGE_ID ?? "",
   version: process.env.META_GRAPH_VERSION || "v24.0",
+  appId: process.env.META_APP_ID ?? "",
+  waConfigId: process.env.META_WA_CONFIG_ID ?? "",
 };
+
+export const whatsappSignupReady = () => Boolean(meta.appSecret && meta.appId && meta.waConfigId);
 
 export const metaWebhookReady = () => Boolean(meta.appSecret && meta.verifyToken);
 export const metaApiReady = () => Boolean(meta.appSecret && meta.accessToken);
@@ -30,7 +36,7 @@ export function verifyMetaSignature(rawBody: string, header: string | null): boo
 
 export class MetaApiError extends Error {}
 
-async function graph<T>(path: string, token: string, init?: { method?: "GET" | "POST"; params?: Record<string, string> }): Promise<T> {
+export async function graph<T>(path: string, token: string, init?: { method?: "GET" | "POST"; params?: Record<string, string> }): Promise<T> {
   const url = new URL(`https://graph.facebook.com/${meta.version}/${path.replace(/^\//, "")}`);
   for (const [k, v] of Object.entries(init?.params ?? {})) url.searchParams.set(k, v);
   url.searchParams.set("access_token", token);
@@ -117,4 +123,16 @@ export async function listRecentLeads(pageId: string, since: Date): Promise<Meta
     }
   }
   return leads;
+}
+
+/** Exchanges the Embedded Signup code for a business token (used once, never stored). */
+export async function exchangeSignupCode(code: string): Promise<string> {
+  const url = new URL(`https://graph.facebook.com/${meta.version}/oauth/access_token`);
+  url.searchParams.set("client_id", meta.appId);
+  url.searchParams.set("client_secret", meta.appSecret);
+  url.searchParams.set("code", code);
+  const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  const json = (await res.json().catch(() => ({}))) as { access_token?: string; error?: { message?: string } };
+  if (!res.ok || !json.access_token) throw new MetaApiError(`Meta API ${res.status}: ${json.error?.message ?? "code exchange failed"}`);
+  return json.access_token;
 }

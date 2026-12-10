@@ -7,12 +7,14 @@ import { OPEN_STAGES, SOURCE_LABELS } from "@/lib/labels";
 import { normalizePhone } from "@/lib/validation";
 import { fetchFormName, fetchLead } from "./meta";
 import { mapFields, normaliseMetaLead, type MetaLead, type NormalizedLead } from "./normalize";
+import { ingestWhatsApp, type WaPayload } from "./whatsapp";
 
 /** What gets stored in LeadEvent.payload, per kind of delivery. */
 export type LeadPayload =
   | { kind: "meta-webhook"; leadgenId: string; pageId: string; formId?: string; adId?: string; createdTime?: number }
   | { kind: "meta-lead"; pageId: string; lead: MetaLead }
-  | { kind: "website"; fields: [string, string][]; page?: string | null };
+  | { kind: "website"; fields: [string, string][]; page?: string | null }
+  | WaPayload;
 
 const MAX_ATTEMPTS = 5;
 const STUCK_AFTER_MS = 5 * 60_000;
@@ -36,7 +38,7 @@ export async function recordLeadEvent(provider: LeadProvider, externalId: string
   }
 }
 
-async function toLead(payload: LeadPayload, receivedAt: Date): Promise<NormalizedLead> {
+async function toLead(payload: Exclude<LeadPayload, WaPayload>, receivedAt: Date): Promise<NormalizedLead> {
   switch (payload.kind) {
     case "meta-webhook": {
       const lead = await fetchLead(payload.leadgenId, payload.pageId);
@@ -54,7 +56,7 @@ async function toLead(payload: LeadPayload, receivedAt: Date): Promise<Normalize
   }
 }
 
-type Outcome = { status: "CREATED" | "MERGED" | "IGNORED"; customerId?: string; enquiryId?: string; note?: string };
+type Outcome = { status: "CREATED" | "MERGED" | "LOGGED" | "IGNORED"; customerId?: string; enquiryId?: string; note?: string };
 
 /** Processes one stored event. Safe to call concurrently or repeatedly: only one caller claims it. */
 export async function processLeadEvent(id: string): Promise<void> {
@@ -73,8 +75,14 @@ export async function processLeadEvent(id: string): Promise<void> {
 
   const event = await db.leadEvent.findUniqueOrThrow({ where: { id } });
   try {
-    const lead = await toLead(event.payload as LeadPayload, event.receivedAt);
-    const outcome = await db.$transaction((tx) => ingest(tx, lead));
+    const payload = event.payload as LeadPayload;
+    let outcome: Outcome;
+    if (payload.kind === "whatsapp-in" || payload.kind === "whatsapp-echo") {
+      outcome = await db.$transaction((tx) => ingestWhatsApp(tx, payload, () => defaultAssignee(tx)));
+    } else {
+      const lead = await toLead(payload, event.receivedAt);
+      outcome = await db.$transaction((tx) => ingest(tx, lead));
+    }
     await db.leadEvent.update({
       where: { id },
       data: {
