@@ -25,6 +25,13 @@ Phase 1 of the SLE CRM (see `SLE_CRM_Development_Plan.pdf`).
 - WhatsApp/email opt-in is captured now, so Phase 2 campaigns can respect consent from day one.
 
 **Enquiry Management**
+- **Add lead** (Enquiries → Add lead) opens with "New customer" selected and captures every customer detail together with the enquiry.
+- **Import from Excel** (Enquiries → Import from Excel) accepts .xlsx, .xls or CSV files of up to 5,000 rows.
+  - Columns are matched by their headings (e.g. "Mobile No.", "Lead Source", "Sales Person", "Enquiry Date") and can be adjusted before anything is saved.
+  - Excel dates and typed Indian dates (dd/mm/yyyy) are understood. Statuses like "won" or "not interested", and sources like "IG" or "fb ads", are mapped to CRM values.
+  - Unmatched columns are kept in the enquiry details.
+  - Existing customers are matched by phone or email. Re-uploading the same sheet skips rows already imported.
+  - A downloadable report lists every row's result, and each import can be **undone**.
 - Manual enquiry creation with source, date/time, product of interest and category. You can pick an existing customer (type-ahead search) or create a new customer in the same form.
 - Assignment to a team member, priority (Low/Medium/High/Urgent), next follow-up date.
 - Pipeline stages: New Enquiry → Contacted → Requirement Received → Quotation Pending → Quotation Sent → Negotiation → Converted / Lost. Moving an enquiry to Lost requires a reason.
@@ -34,6 +41,11 @@ Phase 1 of the SLE CRM (see `SLE_CRM_Development_Plan.pdf`).
 
 **Automatic lead capture** (Lead capture page, Admin & Management)
 - **Facebook & Instagram lead ads** arrive through a signed Meta webhook. A catch-up import pulls leads from the last 1–90 days, for example ones that came in before setup.
+- **WhatsApp** (WhatsApp Business app + Cloud API "coexistence"): staff keep using the WhatsApp Business app on their phone. The CRM receives a copy of every message through the same signed Meta webhook.
+  - A message from an unknown number creates a customer and a New enquiry. Click-to-WhatsApp ads use the ad headline as the enquiry title.
+  - Messages from existing customers, and SLE's replies sent from the app, are logged on the customer's timeline. Messages within 30 minutes are grouped into one entry.
+  - A returning customer with no open enquiry and no chat in the last 3 days gets a new enquiry.
+  - The number is connected with the **Connect WhatsApp Business app** button (Meta Embedded Signup).
 - **Website / WordPress forms** post to a secret-protected webhook. Common field names are recognised automatically (Contact Form 7, WPForms, Elementor, Zapier); any other answers are kept on the enquiry.
 - Each lead is stored before it is processed, so nothing is lost if Meta is briefly unreachable. Failed leads are retried by a daily job or with the Retry button.
 - The same lead arriving twice is skipped.
@@ -84,6 +96,7 @@ Other scripts: `npm run typecheck`, `npm run lint`, `npm run build`, `npm run db
 | `LEAD_FORM_SECRET` | Shared secret for the website-form webhook (`/api/hooks/website`). |
 | `META_APP_SECRET`, `META_VERIFY_TOKEN` | Verify Meta's webhook (`/api/hooks/meta`). |
 | `META_ACCESS_TOKEN`, `META_PAGE_ID` | System-user token and Page ID, used to fetch lead details, connect the Page and run catch-up imports. |
+| `META_APP_ID`, `META_WA_CONFIG_ID` | Meta App ID and the Embedded Signup configuration ID; they enable the "Connect WhatsApp" button. |
 | `LEAD_ASSIGNEE_EMAIL` | Optional: assign every automatic lead to this user. |
 | `CRON_SECRET` | Protects the daily retry job (`vercel.json`). |
 

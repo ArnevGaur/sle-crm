@@ -6,15 +6,19 @@ import { toDateTimeLocalValue } from "@/lib/time";
 import { createEnquiryAction } from "@/server/actions/enquiries";
 import { activeTeam } from "@/server/queries/enquiries";
 import { EnquiryForm } from "@/components/forms/enquiry-form";
-import { PageHeader, Skeleton } from "@/components/ui";
+import { ButtonLink, PageHeader, Skeleton } from "@/components/ui";
 import { str } from "@/components/lists/pagination";
 
-export const metadata: Metadata = { title: "New enquiry" };
+export const metadata: Metadata = { title: "Add lead" };
 
 export default function NewEnquiryPage({ searchParams }: PageProps<"/enquiries/new">) {
   return (
     <div className="max-w-3xl">
-      <PageHeader title="New enquiry" subtitle="Pick an existing customer or add a new one in the same step." />
+      <PageHeader
+        title="Add lead"
+        subtitle="Enter the person's details and what they're looking for. If they're already a customer, switch to “Existing customer”."
+        actions={<ButtonLink href="/enquiries/import" variant="secondary">Import from Excel</ButtonLink>}
+      />
       <Suspense fallback={<Skeleton className="h-[700px]" />}>
         <NewEnquiry searchParams={searchParams} />
       </Suspense>
@@ -38,7 +42,7 @@ async function NewEnquiry({ searchParams }: { searchParams: PageProps<"/enquirie
       team={team}
       customer={customer}
       allowNewCustomer
-      submitLabel="Create enquiry"
+      submitLabel="Save lead"
       cancelHref={customer ? `/customers/${customer.id}` : "/enquiries"}
       defaults={{ receivedAt: toDateTimeLocalValue(new Date()), assignedToId: meAssignable ? user.id : null }}
     />

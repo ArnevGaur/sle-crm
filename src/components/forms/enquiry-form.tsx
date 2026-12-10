@@ -39,7 +39,8 @@ export function EnquiryForm({
 }) {
   const [state, formAction, pending] = useActionState(action, {});
   const [mode, setMode] = useState<"existing" | "new">(
-    (state.values?.customerMode as "existing" | "new") ?? "existing",
+    // A fresh lead is usually a new person, unless we came from a customer's page.
+    (state.values?.customerMode as "existing" | "new") ?? (customer ? "existing" : "new"),
   );
   const v = (name: keyof EnquiryDefaults) => state.values?.[name] ?? defaults[name] ?? "";
   const err = (name: string) => state.fieldErrors?.[name];
@@ -54,7 +55,7 @@ export function EnquiryForm({
           <>
             <input type="hidden" name="customerMode" value={mode} />
             <div className="mb-4 inline-flex rounded-lg border border-stone-300 p-0.5 text-sm" role="radiogroup" aria-label="Customer">
-              {(["existing", "new"] as const).map((m) => (
+              {(["new", "existing"] as const).map((m) => (
                 <button
                   key={m}
                   type="button"

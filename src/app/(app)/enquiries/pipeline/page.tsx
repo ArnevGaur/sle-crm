@@ -17,7 +17,12 @@ export default function PipelinePage({ searchParams }: PageProps<"/enquiries/pip
       <PageHeader
         title="Enquiry pipeline"
         subtitle="Drag a card to move it to another stage. Converted and lost columns show the last 30 days."
-        actions={<ButtonLink href="/enquiries/new">New enquiry</ButtonLink>}
+        actions={
+          <>
+            <ButtonLink href="/enquiries/import" variant="secondary">Import from Excel</ButtonLink>
+            <ButtonLink href="/enquiries/new">Add lead</ButtonLink>
+          </>
+        }
       />
       <Suspense fallback={<BoardSkeleton />}>
         <Board searchParams={searchParams} />

@@ -19,7 +19,8 @@ export default function EnquiriesPage({ searchParams }: PageProps<"/enquiries">)
         actions={
           <>
             <ButtonLink href="/enquiries/pipeline" variant="secondary">Pipeline board</ButtonLink>
-            <ButtonLink href="/enquiries/new">New enquiry</ButtonLink>
+            <ButtonLink href="/enquiries/import" variant="secondary">Import from Excel</ButtonLink>
+            <ButtonLink href="/enquiries/new">Add lead</ButtonLink>
           </>
         }
       />

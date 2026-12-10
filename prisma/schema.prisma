@@ -49,6 +49,7 @@ model User {
   ordersCreated       Order[]
   paymentsRecorded    Payment[]
   attachmentsUploaded Attachment[]
+  importBatches       ImportBatch[]
 }
 
 // Human-readable sequential IDs (SLE-C-00001, ENQ-00001, QTN-00001, ORD-00001 …).
@@ -123,6 +124,10 @@ model Customer {
   quotations        Quotation[]
   orders            Order[]
   leadEvents        LeadEvent[]
+
+  // Set when this customer was created by a spreadsheet import (so the import can be undone).
+  importBatchId String?
+  importBatch   ImportBatch? @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
 
   @@index([name])
   @@index([phoneNormalized])
@@ -205,6 +210,9 @@ model Enquiry {
   requirementSheets RequirementSheet[]
   quotations        Quotation[]
   leadEvents        LeadEvent[]
+
+  importBatchId String?
+  importBatch   ImportBatch? @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
 
   @@index([stage])
   @@index([assignedToId, stage])
@@ -488,6 +496,7 @@ enum LeadEventStatus {
   CREATED // new enquiry created
   MERGED // added to the customer's existing open enquiry
   IGNORED // nothing usable (no phone or email)
+  LOGGED // a chat message recorded on the customer's timeline (no new enquiry)
   FAILED // will be retried
 }
 
@@ -512,4 +521,30 @@ model LeadEvent {
   @@unique([provider, externalId])
   @@index([status, receivedAt])
   @@index([receivedAt])
+}
+
+// Small key/value store for integration state that isn't a secret (e.g. the connected
+// WhatsApp number). Secrets stay in environment variables.
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+// One spreadsheet upload on the Import leads page.
+model ImportBatch {
+  id               String    @id @default(cuid())
+  fileName         String
+  createdById      String?
+  createdBy        User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt        DateTime  @default(now())
+  rowCount         Int       @default(0)
+  createdCustomers Int       @default(0)
+  createdEnquiries Int       @default(0)
+  skipped          Int       @default(0)
+  failed           Int       @default(0)
+  undoneAt         DateTime?
+
+  customers Customer[]
+  enquiries Enquiry[]
 }
