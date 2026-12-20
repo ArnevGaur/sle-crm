@@ -12,15 +12,14 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       <section className="relative hidden flex-col justify-between bg-emerald-950 px-12 py-12 text-white lg:flex">
         <Image src="/sle-mark.png" alt="Soul Love & Earth" width={56} height={73} priority />
         <div className="max-w-sm">
-          <p className="font-display text-[44px] leading-[48px] font-medium tracking-[-0.01em]">The world, gathered with love</p>
-          <span aria-hidden className="mt-6 block h-px w-12 bg-brass-400" />
-          <p className="mt-6 text-sm leading-6 text-white/60">
-            Enquiries, requirement sheets and quotations for the Soul Love &amp; Earth team
+          <p className="font-display text-[44px] leading-[48px] font-medium tracking-[-0.01em] text-balance">The world, gathered with love</p>
+          <p className="mt-6 text-sm leading-6 text-pretty text-white/60">
+            Enquiries, quotations, orders and payments for the Soul&nbsp;Love&nbsp;&amp;&nbsp;Earth team
           </p>
         </div>
-        <p className="text-xs text-white/40">soullovenearth.in</p>
+        <a href="https://soullovenearth.in" className="self-start text-xs text-white/60 transition-colors hover:text-white">soullovenearth.in</a>
       </section>
-      <section className="flex items-center justify-center px-4 py-12">
+      <section className="flex justify-center px-4 pt-16 pb-12 lg:pt-[24vh]">
         <div className="w-full max-w-sm">
           <Image src="/sle-mark.png" alt="" width={40} height={52} className="mb-6 lg:hidden" />
           <h1 className="font-display text-[34px] leading-10 font-medium text-stone-900">Sign in</h1>

@@ -17,12 +17,12 @@ function safeNext(next: unknown): string {
 export async function loginAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
-  if (!email || !password) return { error: "Enter your email and password.", values: { email } };
+  if (!email || !password) return { error: "Enter your email or username and password", values: { email } };
 
   const user = await db.user.findUnique({ where: { email } });
   const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
   if (!user || !ok || !user.active) {
-    return { error: user && ok && !user.active ? "This account is deactivated." : "Incorrect email or password.", values: { email } };
+    return { error: user && ok && !user.active ? "This account is deactivated. Ask an admin to turn it back on" : "That email, username or password is not right", values: { email } };
   }
 
   const token = await signSession({ sub: user.id, role: user.role, name: user.name });
