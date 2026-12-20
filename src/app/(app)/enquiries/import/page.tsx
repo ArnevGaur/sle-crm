@@ -36,7 +36,7 @@ async function Content() {
   const isManager = can(user.role, "lead:manage");
 
   return (
-    <div className="space-y-6">
+    <div className="stagger space-y-6">
       <Importer />
 
       {batches.length > 0 && (

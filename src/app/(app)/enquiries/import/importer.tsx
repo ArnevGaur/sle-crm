@@ -286,7 +286,7 @@ export function Importer() {
       {error && <Alert>{error}</Alert>}
       <Card
         title={`${parsed.fileName} · ${parsed.data.rows.length} rows`}
-        actions={<Button type="button" variant="ghost" className="px-2 py-1 text-xs" onClick={reset}>Choose a different file</Button>}
+        actions={<Button type="button" variant="ghost" size="sm" onClick={reset}>Choose a different file</Button>}
       >
         {parsed.sheetNames.length > 1 && (
           <div className="mb-4 flex items-center gap-2 text-sm">
@@ -305,7 +305,7 @@ export function Importer() {
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm">
             <thead>
-              <tr className="border-b border-stone-100 text-left text-xs uppercase tracking-wide text-stone-500">
+              <tr className="border-b border-stone-100 text-left text-xs text-stone-500">
                 <th className="py-2 pr-3 font-medium">Column in your file</th>
                 <th className="py-2 pr-3 font-medium">Example</th>
                 <th className="py-2 font-medium">Goes to</th>
@@ -371,7 +371,7 @@ export function Importer() {
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm">
             <thead>
-              <tr className="border-b border-stone-100 text-left text-xs uppercase tracking-wide text-stone-500">
+              <tr className="border-b border-stone-100 text-left text-xs text-stone-500">
                 <th className="py-2 pr-3 font-medium">Row</th>
                 {shownFields.map((f) => <th key={f.key} className="py-2 pr-3 font-medium whitespace-nowrap">{f.label}</th>)}
                 <th className="py-2 font-medium">Check</th>
@@ -399,7 +399,7 @@ export function Importer() {
         </div>
         {progress && (
           <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-stone-100">
-            <div className="h-full bg-emerald-700 transition-all" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
+            <div className="h-full bg-emerald-700 " style={{ width: `${(progress.done / progress.total) * 100}%` }} />
           </div>
         )}
       </Card>
@@ -411,7 +411,7 @@ function Stat({ label, value, tone }: { label: string; value: number; tone?: "go
   return (
     <div className={cx("rounded-xl border bg-white p-4", tone === "bad" ? "border-red-200" : "border-stone-200")}>
       <p className="text-xs text-stone-500">{label}</p>
-      <p className={cx("mt-1 text-2xl font-semibold", tone === "good" ? "text-emerald-800" : tone === "bad" ? "text-red-700" : "text-stone-900")}>{value}</p>
+      <p className={cx("mt-1 text-2xl font-medium", tone === "good" ? "text-emerald-800" : tone === "bad" ? "text-red-700" : "text-stone-900")}>{value}</p>
     </div>
   );
 }

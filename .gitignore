@@ -41,3 +41,6 @@ yarn-error.log*
 next-env.d.ts
 /src/generated
 !.env.example
+
+# uploaded files in local development (production uses Vercel Blob)
+/.uploads

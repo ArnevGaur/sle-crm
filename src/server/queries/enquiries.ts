@@ -95,6 +95,19 @@ export async function getEnquiry(id: string) {
       customer: true,
       assignedTo: { select: { id: true, name: true } },
       createdBy: { select: { name: true } },
+      quotations: {
+        orderBy: { createdAt: "desc" },
+        where: { status: { not: "REVISED" } },
+        select: { id: true, code: true, status: true, approvedById: true, grandTotal: true, currency: true, issuedOn: true },
+      },
+      requirementSheets: {
+        orderBy: { createdAt: "desc" },
+        select: { id: true, code: true, createdAt: true, items: { orderBy: { sortOrder: "asc" }, take: 3, select: { productName: true, quantity: true } }, _count: { select: { items: true, attachments: true } } },
+      },
+      orders: {
+        orderBy: { orderedOn: "desc" },
+        select: { id: true, code: true, status: true, paymentStatus: true, orderedOn: true, currency: true, orderValue: true, amountPaid: true },
+      },
       stageChanges: { orderBy: { changedAt: "desc" }, include: { changedBy: { select: { name: true } } } },
       interactions: {
         orderBy: { occurredAt: "desc" },

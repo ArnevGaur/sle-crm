@@ -17,7 +17,7 @@ export function LoginForm({ next }: { next: Promise<string> }) {
       <Field label="Password" name="password">
         <input id="password" name="password" type="password" autoComplete="current-password" required className={inputClass} />
       </Field>
-      <Button type="submit" disabled={pending} className="w-full">
+      <Button type="submit" loading={pending} className="w-full">
         {pending ? "Signing in…" : "Sign in"}
       </Button>
     </form>

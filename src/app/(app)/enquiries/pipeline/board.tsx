@@ -7,6 +7,7 @@ import { moveEnquiryAction } from "@/server/actions/enquiries";
 import { STAGES, STAGE_LABELS } from "@/lib/labels";
 import { Alert, cx } from "@/components/ui";
 import { PriorityBadge } from "@/components/badges";
+import { toast } from "@/components/toast";
 
 export type BoardCard = {
   id: string;
@@ -41,6 +42,7 @@ export function PipelineBoard({ cards, canEdit }: { cards: BoardCard[]; canEdit:
       applyMove({ id, stage });
       const res = await moveEnquiryAction(id, stage, reason);
       if (res.error) setError(res.error);
+      else toast(`${card.code} moved to ${STAGE_LABELS[stage].toLowerCase()}`);
     });
   }
 
@@ -67,12 +69,12 @@ export function PipelineBoard({ cards, canEdit }: { cards: BoardCard[]; canEdit:
                 if (id) move(id, stage);
               }}
               className={cx(
-                "flex w-64 shrink-0 flex-col rounded-xl border bg-stone-100/70 transition",
+                "flex w-64 shrink-0 flex-col rounded-xl border bg-stone-100/70 transition-colors",
                 dragOver === stage ? "border-emerald-600 bg-emerald-50" : "border-stone-200",
               )}
             >
               <header className="flex items-center justify-between px-3 py-2.5">
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-stone-600">{STAGE_LABELS[stage]}</h2>
+                <h2 className="text-xs font-medium text-stone-600">{STAGE_LABELS[stage]}</h2>
                 <span className="rounded-full bg-white px-2 text-xs font-medium tabular-nums text-stone-600">{column.length}</span>
               </header>
               <ul className="flex min-h-24 flex-1 flex-col gap-2 px-2 pb-2">
@@ -84,7 +86,7 @@ export function PipelineBoard({ cards, canEdit }: { cards: BoardCard[]; canEdit:
                       e.dataTransfer.setData("text/plain", c.id);
                       e.dataTransfer.effectAllowed = "move";
                     }}
-                    className={cx("rounded-lg border border-stone-200 bg-white p-3 shadow-xs", canEdit && "cursor-grab active:cursor-grabbing")}
+                    className={cx("animate-rise rounded-lg border border-stone-200 bg-white p-3 shadow-xs transition-[box-shadow,border-color] hover:border-stone-300 hover:shadow-sm", canEdit && "cursor-grab active:cursor-grabbing")}
                   >
                     <Link href={`/enquiries/${c.id}`} className="block text-sm font-medium text-stone-900 hover:text-emerald-800">
                       {c.title}
@@ -96,7 +98,7 @@ export function PipelineBoard({ cards, canEdit }: { cards: BoardCard[]; canEdit:
                     </div>
                     <div className="mt-2 flex items-center justify-between text-[11px] text-stone-500">
                       <span className="font-mono">{c.code}</span>
-                      {c.followUp && <span className={c.overdue ? "font-semibold text-red-600" : ""}>{c.overdue ? "Overdue · " : ""}{c.followUp}</span>}
+                      {c.followUp && <span className={c.overdue ? "font-medium text-red-600" : ""}>{c.overdue ? "Overdue · " : ""}{c.followUp}</span>}
                     </div>
                     {canEdit && (
                       // Keyboard / touch alternative to drag and drop.

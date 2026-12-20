@@ -20,14 +20,14 @@ import { WhatsAppConnect } from "./whatsapp-connect";
 
 export const metadata: Metadata = { title: "Lead capture" };
 
-const STATUS: Record<LeadEventStatus, { label: string; style: string }> = {
-  PENDING: { label: "Waiting", style: "bg-stone-50 text-stone-700 ring-stone-300" },
-  PROCESSING: { label: "Processing", style: "bg-sky-50 text-sky-800 ring-sky-200" },
-  CREATED: { label: "New enquiry", style: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
-  MERGED: { label: "Added to open enquiry", style: "bg-teal-50 text-teal-800 ring-teal-200" },
-  IGNORED: { label: "Ignored", style: "bg-amber-50 text-amber-800 ring-amber-200" },
-  LOGGED: { label: "Chat logged", style: "bg-stone-50 text-stone-700 ring-stone-300" },
-  FAILED: { label: "Failed", style: "bg-red-50 text-red-800 ring-red-200" },
+const STATUS: Record<LeadEventStatus, { label: string; dot: string }> = {
+  PENDING: { label: "Waiting", dot: "bg-stone-400" },
+  PROCESSING: { label: "Processing", dot: "bg-stone-500" },
+  CREATED: { label: "New enquiry", dot: "bg-emerald-600" },
+  MERGED: { label: "Added to open enquiry", dot: "bg-emerald-400" },
+  IGNORED: { label: "Ignored", dot: "bg-amber-500" },
+  LOGGED: { label: "Chat logged", dot: "bg-stone-300" },
+  FAILED: { label: "Failed", dot: "bg-red-600" },
 };
 
 const PROVIDER: Record<LeadProvider, string> = {
@@ -65,7 +65,7 @@ async function Content() {
   const assignee = process.env.LEAD_ASSIGNEE_EMAIL?.trim();
 
   return (
-    <div className="space-y-6">
+    <div className="stagger space-y-6">
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Stat label="New enquiries (30 days)" value={count("CREATED")} />
         <Stat label="Added to open enquiries" value={count("MERGED")} hint={count("LOGGED") ? `+ ${count("LOGGED")} WhatsApp messages logged` : undefined} />
@@ -174,7 +174,7 @@ async function Content() {
           <div className="-mx-5 overflow-x-auto">
             <table className="min-w-full text-sm">
               <thead>
-                <tr className="border-b border-stone-100 text-left text-xs uppercase tracking-wide text-stone-500">
+                <tr className="border-b border-stone-100 text-left text-xs text-stone-500">
                   <th className="px-5 py-2 font-medium">Received</th>
                   <th className="px-3 py-2 font-medium">From</th>
                   <th className="px-3 py-2 font-medium">Customer</th>
@@ -197,7 +197,7 @@ async function Content() {
                       )}
                     </td>
                     <td className="px-3 py-2.5">
-                      <Badge className={STATUS[e.status].style}>{STATUS[e.status].label}</Badge>
+                      <Badge dot={STATUS[e.status].dot}>{STATUS[e.status].label}</Badge>
                       {e.error && <p className={cx("mt-1 max-w-md text-xs", e.status === "FAILED" ? "text-red-700" : "text-stone-500")}>{e.error}</p>}
                       {e.status === "FAILED" && (
                         <div className="mt-1">
@@ -259,9 +259,9 @@ async function MetaPageStatus() {
 
 function Stat({ label, value, hint, tone }: { label: string; value: number; hint?: string; tone?: "warn" }) {
   return (
-    <div className={cx("rounded-xl border bg-white p-4 shadow-sm", tone === "warn" ? "border-amber-300" : "border-stone-200")}>
+    <div className={cx("rounded-2xl border bg-white p-4", tone === "warn" ? "border-amber-300" : "border-stone-200")}>
       <p className="text-xs text-stone-500">{label}</p>
-      <p className="mt-1 text-2xl font-semibold text-stone-900">{value}</p>
+      <p className="mt-1 text-2xl font-medium text-stone-900">{value}</p>
       {hint && <p className="text-xs text-stone-400">{hint}</p>}
     </div>
   );
@@ -272,7 +272,7 @@ function Checklist({ items }: { items: [string, boolean][] }) {
     <ul className="flex flex-wrap gap-2">
       {items.map(([name, ok]) => (
         <li key={name}>
-          <Badge className={ok ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : "bg-stone-50 text-stone-500 ring-stone-300"}>
+          <Badge dot={ok ? "bg-emerald-600" : "bg-stone-300"} className={ok ? undefined : "text-stone-500"}>
             {ok ? "✓" : "✗"} {name}
           </Badge>
         </li>

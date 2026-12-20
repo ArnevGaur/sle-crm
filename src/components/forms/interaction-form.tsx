@@ -1,5 +1,6 @@
 "use client";
 
+import { useActionToast } from "@/components/toast";
 import { useActionState, useEffect, useRef } from "react";
 import { logInteractionAction } from "@/server/actions/customers";
 import { INTERACTION_LABELS } from "@/lib/labels";
@@ -17,6 +18,7 @@ export function InteractionForm({
   enquiries?: { id: string; code: string; productInterest: string }[];
 }) {
   const [state, action, pending] = useActionState(logInteractionAction, {});
+  useActionToast(state, "Interaction logged");
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (state.ok) formRef.current?.reset();
@@ -49,8 +51,7 @@ export function InteractionForm({
         <textarea id="summary" name="summary" rows={2} required placeholder="What was discussed, what's next…" defaultValue={state.ok ? "" : state.values?.summary} className={inputClass} />
       </Field>
       <div className="flex items-center justify-end gap-3">
-        {state.ok && <span role="status" className="text-sm text-emerald-700">{state.message}</span>}
-        <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Log interaction"}</Button>
+        <Button type="submit" loading={pending}>{pending ? "Saving…" : "Log interaction"}</Button>
       </div>
     </form>
   );

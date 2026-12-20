@@ -1,8 +1,68 @@
 @import "tailwindcss";
 
+/*
+ * SLE palette: warm paper neutrals, SLE green as the one accent, brass for the signature rule only.
+ * The stone / emerald / red ramps are remapped so existing utility classes pick up the brand.
+ * Design pass by unslop (Damir Sokolovsky, @heydamir, CC BY 4.0).
+ */
+@theme {
+  --color-white: #fdfbf7;
+
+  --color-stone-50: #f6f2eb;
+  --color-stone-100: #efe9df;
+  --color-stone-200: #e4ddd0;
+  --color-stone-300: #d3cab9;
+  --color-stone-400: #aba190;
+  --color-stone-500: #7b7266;
+  --color-stone-600: #5e554a;
+  --color-stone-700: #4a4239;
+  --color-stone-800: #332d26;
+  --color-stone-900: #1f1b16;
+  --color-stone-950: #14110d;
+
+  --color-emerald-50: #eef3f0;
+  --color-emerald-100: #dbe6e1;
+  --color-emerald-200: #b9cdc5;
+  --color-emerald-300: #95b2a7;
+  --color-emerald-400: #6f9487;
+  --color-emerald-500: #557d70;
+  --color-emerald-600: #466d62;
+  --color-emerald-700: #3e6359;
+  --color-emerald-800: #385c54;
+  --color-emerald-900: #2a4842;
+  --color-emerald-950: #1d3631;
+
+  --color-red-50: #f8edea;
+  --color-red-100: #f1d9d4;
+  --color-red-200: #e6c0b8;
+  --color-red-300: #d49a8e;
+  --color-red-500: #b85a48;
+  --color-red-600: #a3463a;
+  --color-red-700: #8c3a2f;
+  --color-red-800: #722f26;
+  --color-red-900: #5a261f;
+
+  --color-brass-300: #e4c77f;
+  --color-brass-400: #d4a843;
+  --color-brass-500: #b8902f;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Motion: one easing curve, three durations (feedback 160, enter 320, data 700). */
+  --animate-rise: rise 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade: fade-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-pop: pop 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* Bars grow from zero to whatever transform/size they already have; fill
+     "backwards" so later changes can transition normally. */
+  --animate-grow-x: grow-x 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  --animate-grow-y: grow-y 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-duration: 160ms;
+}
+
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-jost);
+  --font-display: var(--font-cormorant);
 }
 
 :root {
@@ -10,6 +70,72 @@
 }
 
 body {
-  background: #f7f6f3;
-  color: #1c1917;
+  background: #f7f4ee;
+  color: #1f1b16;
+}
+
+::selection {
+  background: #dbe6e1;
+}
+
+/* ── Motion ─────────────────────────────────────────────────────────────── */
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes grow-x {
+  from { transform: scaleX(0); }
+}
+@keyframes grow-y {
+  from { transform: scaleY(0); }
+}
+
+/* Children of .stagger enter one after another, 40ms apart. --stagger-i is
+   inherited, so it also delays animated elements nested inside each child. */
+.animate-rise,
+.animate-grow-x,
+.animate-grow-y {
+  animation-delay: calc(var(--stagger-i, 0) * 40ms + var(--delay, 0ms));
+}
+.stagger > :nth-child(2) { --stagger-i: 1; }
+.stagger > :nth-child(3) { --stagger-i: 2; }
+.stagger > :nth-child(4) { --stagger-i: 3; }
+.stagger > :nth-child(5) { --stagger-i: 4; }
+.stagger > :nth-child(6) { --stagger-i: 5; }
+.stagger > :nth-child(n + 7) { --stagger-i: 6; }
+
+/* Page changes: the old page fades out quickly, the new one fades in and settles. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.page) {
+  animation: 120ms cubic-bezier(0.22, 1, 0.36, 1) both fade-in reverse;
+}
+::view-transition-new(.page) {
+  animation: 240ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both rise;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
 }

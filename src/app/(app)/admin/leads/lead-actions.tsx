@@ -21,7 +21,7 @@ export function ActionButton({
   const [state, run, pending] = useActionState<LeadActionState>(() => action(), {});
   return (
     <form action={run} className={compact ? "inline" : "space-y-2"}>
-      <Button type="submit" variant={variant} disabled={pending} className={compact ? "px-2 py-1 text-xs" : undefined}>
+      <Button type="submit" variant={variant} loading={pending} className={compact ? "px-2 py-1 text-xs" : undefined}>
         {pending ? pendingLabel : label}
       </Button>
       {!compact && state.ok && <Alert tone="success">{state.ok}</Alert>}
@@ -42,7 +42,7 @@ export function ImportForm({ action }: { action: (prev: LeadActionState, form: F
           <option value="30">30 days</option>
           <option value="90">90 days</option>
         </select>
-        <Button type="submit" variant="secondary" disabled={pending}>{pending ? "Importing…" : "Import"}</Button>
+        <Button type="submit" variant="secondary" loading={pending}>{pending ? "Importing…" : "Import"}</Button>
       </div>
       {state.ok && <Alert tone="success">{state.ok}</Alert>}
       {state.error && <Alert>{state.error}</Alert>}

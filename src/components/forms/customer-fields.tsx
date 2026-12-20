@@ -44,7 +44,7 @@ export function CustomerFields({
   return (
     <div className="space-y-6">
       <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <legend className="mb-3 text-sm font-semibold text-stone-800">Contact</legend>
+        <legend className="mb-3 text-sm font-medium text-stone-800">Contact</legend>
         {text("name", "Customer name", { required: true })}
         {text("phone", "Phone", { required: true, type: "tel", placeholder: "+91 98xxxxxxxx" })}
         {text("email", "Email", { type: "email" })}
@@ -52,7 +52,7 @@ export function CustomerFields({
       </fieldset>
 
       <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <legend className="mb-3 text-sm font-semibold text-stone-800">Business &amp; classification</legend>
+        <legend className="mb-3 text-sm font-medium text-stone-800">Business &amp; classification</legend>
         <Field label="Customer category" name="category" error={err("category")} required>
           <select id="category" name="category" defaultValue={v("category") || "INDIVIDUAL"} className={inputClass}>
             {options(CATEGORY_LABELS).map((o) => (
@@ -70,11 +70,11 @@ export function CustomerFields({
           </Field>
         )}
         {text("businessName", "Business name")}
-        {text("gstin", "GSTIN")}
+        {text("gstin", "GSTIN / TRN")}
       </fieldset>
 
       <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-6">
-        <legend className="mb-3 text-sm font-semibold text-stone-800">Address</legend>
+        <legend className="mb-3 text-sm font-medium text-stone-800">Address</legend>
         {text("addressLine", "Address", { className: "sm:col-span-6" })}
         {text("city", "City", { className: "sm:col-span-2" })}
         {text("state", "State", { className: "sm:col-span-2" })}
@@ -83,7 +83,7 @@ export function CustomerFields({
       </fieldset>
 
       <fieldset className="space-y-4">
-        <legend className="mb-3 text-sm font-semibold text-stone-800">Notes &amp; consent</legend>
+        <legend className="mb-3 text-sm font-medium text-stone-800">Notes &amp; consent</legend>
         <Field label="Notes" name="notes" error={err("notes")}>
           <textarea id="notes" name="notes" rows={3} defaultValue={v("notes")} className={inputClass} />
         </Field>

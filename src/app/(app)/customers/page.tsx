@@ -54,9 +54,9 @@ async function CustomerResults({ searchParams }: { searchParams: PageProps<"/cus
           {!filtered && can(user.role, "customer:edit") && <p>Add your first customer, or create an enquiry and add the customer from there.</p>}
         </EmptyState>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white shadow-sm">
+        <div className="animate-rise overflow-x-auto rounded-2xl border border-stone-900/[0.08] bg-white">
           <table className="min-w-full divide-y divide-stone-100 text-sm">
-            <thead className="bg-stone-50 text-left text-xs font-medium uppercase tracking-wide text-stone-500">
+            <thead className="bg-stone-50 text-left text-xs font-medium text-stone-500">
               <tr>
                 <th className="px-4 py-3">Customer</th>
                 <th className="px-4 py-3">Phone</th>
@@ -69,9 +69,9 @@ async function CustomerResults({ searchParams }: { searchParams: PageProps<"/cus
             </thead>
             <tbody className="divide-y divide-stone-100">
               {rows.map((c) => (
-                <tr key={c.id} className="hover:bg-stone-50">
+                <tr key={c.id} className="relative transition-colors hover:bg-stone-50">
                   <td className="px-4 py-3">
-                    <Link href={`/customers/${c.id}`} className="font-medium text-stone-900 hover:text-emerald-800">{c.name}</Link>
+                    <Link href={`/customers/${c.id}`} className="font-medium text-stone-900 hover:text-emerald-800 after:absolute after:inset-0">{c.name}</Link>
                     <div className="text-xs text-stone-500">{c.code}{c.businessName ? ` · ${c.businessName}` : ""}</div>
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap">{c.phone}</td>

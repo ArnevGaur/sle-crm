@@ -12,7 +12,7 @@ export function UndoButton({ action, label }: { action: () => Promise<{ ok?: str
       <Button
         type="button"
         variant="secondary"
-        className="px-2.5 py-1 text-xs"
+        size="sm"
         disabled={pending}
         onClick={() => {
           if (!confirm("Undo this import? Its enquiries (and customers it created) will be deleted.")) return;

@@ -10,7 +10,7 @@ export const IMPORT_FIELDS = [
   { key: "altPhone", label: "Alternate phone", synonyms: ["alternate phone", "alt phone", "alternate number", "other phone", "phone 2", "landline", "secondary phone"] },
   { key: "email", label: "Email", synonyms: ["email", "email address", "e-mail", "mail", "email id"] },
   { key: "businessName", label: "Business name", synonyms: ["business", "business name", "company", "company name", "firm", "organisation", "organization", "shop", "store"] },
-  { key: "gstin", label: "GSTIN", synonyms: ["gstin", "gst", "gst number", "gst no", "gstin number"] },
+  { key: "gstin", label: "GSTIN / TRN", synonyms: ["gstin", "gst", "gst number", "gst no", "gstin number", "trn", "trn number", "tax registration number", "vat number", "vat no"] },
   { key: "addressLine", label: "Address", synonyms: ["address", "street", "address line", "full address", "location"] },
   { key: "city", label: "City", synonyms: ["city", "town", "district"] },
   { key: "state", label: "State", synonyms: ["state", "region", "province"] },

@@ -4,7 +4,12 @@ import type {
   EnquiryStage,
   InteractionType,
   LeadSource,
+  OrderStatus,
+  PaymentMethod,
+  PaymentStatus,
+  PaymentType,
   Priority,
+  QuotationStatus,
   Role,
 } from "@/generated/prisma/enums";
 
@@ -52,11 +57,11 @@ export const STAGES: EnquiryStage[] = [
 ];
 
 export const STAGE_LABELS: Record<EnquiryStage, string> = {
-  NEW: "New Enquiry",
+  NEW: "New enquiry",
   CONTACTED: "Contacted",
-  REQUIREMENT_RECEIVED: "Requirement Received",
-  QUOTATION_PENDING: "Quotation Pending",
-  QUOTATION_SENT: "Quotation Sent",
+  REQUIREMENT_RECEIVED: "Requirement received",
+  QUOTATION_PENDING: "Quotation pending",
+  QUOTATION_SENT: "Quotation sent",
   NEGOTIATION: "Negotiation",
   CONVERTED: "Converted",
   LOST: "Lost",
@@ -64,15 +69,16 @@ export const STAGE_LABELS: Record<EnquiryStage, string> = {
 
 export const OPEN_STAGES: EnquiryStage[] = STAGES.filter((s) => s !== "CONVERTED" && s !== "LOST");
 
+/** Dot colour per stage: one green ramp that darkens as the enquiry moves forward. */
 export const STAGE_STYLES: Record<EnquiryStage, string> = {
-  NEW: "bg-sky-50 text-sky-800 ring-sky-200",
-  CONTACTED: "bg-indigo-50 text-indigo-800 ring-indigo-200",
-  REQUIREMENT_RECEIVED: "bg-violet-50 text-violet-800 ring-violet-200",
-  QUOTATION_PENDING: "bg-amber-50 text-amber-800 ring-amber-200",
-  QUOTATION_SENT: "bg-orange-50 text-orange-800 ring-orange-200",
-  NEGOTIATION: "bg-fuchsia-50 text-fuchsia-800 ring-fuchsia-200",
-  CONVERTED: "bg-emerald-50 text-emerald-800 ring-emerald-200",
-  LOST: "bg-stone-100 text-stone-600 ring-stone-200",
+  NEW: "bg-emerald-300",
+  CONTACTED: "bg-emerald-400",
+  REQUIREMENT_RECEIVED: "bg-emerald-500",
+  QUOTATION_PENDING: "bg-emerald-600",
+  QUOTATION_SENT: "bg-emerald-700",
+  NEGOTIATION: "bg-emerald-800",
+  CONVERTED: "bg-emerald-900",
+  LOST: "bg-stone-300",
 };
 
 export const PRIORITIES: Priority[] = ["LOW", "MEDIUM", "HIGH", "URGENT"];
@@ -85,10 +91,10 @@ export const PRIORITY_LABELS: Record<Priority, string> = {
 };
 
 export const PRIORITY_STYLES: Record<Priority, string> = {
-  LOW: "bg-stone-100 text-stone-600 ring-stone-200",
-  MEDIUM: "bg-sky-50 text-sky-800 ring-sky-200",
-  HIGH: "bg-amber-50 text-amber-800 ring-amber-200",
-  URGENT: "bg-red-50 text-red-700 ring-red-200",
+  LOW: "bg-stone-300",
+  MEDIUM: "bg-stone-500",
+  HIGH: "bg-amber-500",
+  URGENT: "bg-red-600",
 };
 
 export const INTERACTION_LABELS: Record<InteractionType, string> = {
@@ -99,6 +105,81 @@ export const INTERACTION_LABELS: Record<InteractionType, string> = {
   NOTE: "Note",
   SYSTEM: "System",
 };
+
+export const QUOTATION_STATUS_LABELS: Record<QuotationStatus, string> = {
+  DRAFT: "Draft",
+  PENDING_APPROVAL: "Pending approval",
+  SENT: "Sent",
+  VIEWED: "Viewed",
+  ACCEPTED: "Accepted",
+  REJECTED: "Rejected",
+  REVISED: "Revised",
+};
+
+export const QUOTATION_STATUS_STYLES: Record<QuotationStatus, string> = {
+  DRAFT: "bg-stone-400",
+  PENDING_APPROVAL: "bg-amber-500",
+  SENT: "bg-emerald-600",
+  VIEWED: "bg-emerald-700",
+  ACCEPTED: "bg-emerald-900",
+  REJECTED: "bg-red-600",
+  REVISED: "bg-stone-300",
+};
+
+export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  CONFIRMED: "Confirmed",
+  PAYMENT_PENDING: "Awaiting payment",
+  PROCESSING: "In production",
+  DISPATCHED: "Dispatched",
+  DELIVERED: "Delivered",
+  COMPLETED: "Completed",
+  CANCELLED: "Cancelled",
+};
+
+/** The normal path of an order, left to right. "Awaiting payment" is a hold, not a step. */
+export const ORDER_FLOW: OrderStatus[] = ["CONFIRMED", "PROCESSING", "DISPATCHED", "DELIVERED", "COMPLETED"];
+
+export const ORDER_STATUS_STYLES: Record<OrderStatus, string> = {
+  CONFIRMED: "bg-emerald-300",
+  PAYMENT_PENDING: "bg-amber-500",
+  PROCESSING: "bg-emerald-500",
+  DISPATCHED: "bg-emerald-600",
+  DELIVERED: "bg-emerald-800",
+  COMPLETED: "bg-emerald-900",
+  CANCELLED: "bg-stone-300",
+};
+
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
+  UNPAID: "Unpaid",
+  PARTIALLY_PAID: "Part paid",
+  PAID: "Paid",
+  REFUNDED: "Refunded",
+};
+
+export const PAYMENT_STATUS_STYLES: Record<PaymentStatus, string> = {
+  UNPAID: "bg-amber-500",
+  PARTIALLY_PAID: "bg-emerald-400",
+  PAID: "bg-emerald-800",
+  REFUNDED: "bg-stone-300",
+};
+
+export const PAYMENT_TYPE_LABELS: Record<PaymentType, string> = {
+  ADVANCE: "Advance",
+  PARTIAL: "Part payment",
+  FINAL: "Final payment",
+  REFUND: "Refund",
+};
+
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  BANK_TRANSFER: "Bank transfer",
+  UPI: "UPI",
+  CASH: "Cash",
+  CARD: "Card",
+  CHEQUE: "Cheque",
+  OTHER: "Other",
+};
+
+export const GST_RATES = [0, 5, 12, 18, 28];
 
 export function options<T extends string>(labels: Record<T, string>) {
   return (Object.keys(labels) as T[]).map((value) => ({ value, label: labels[value] }));

@@ -19,13 +19,13 @@ export function CustomerForm({
 }) {
   const [state, formAction, pending] = useActionState(action, {});
   return (
-    <form action={formAction} className="space-y-6 rounded-xl border border-stone-200 bg-white p-6 shadow-sm">
+    <form action={formAction} className="space-y-6 rounded-2xl border border-stone-900/[0.08] bg-white p-6">
       {state.error && <Alert>{state.error}</Alert>}
       <CustomerFields state={state} defaults={defaults} sourceOptions={options(SOURCE_LABELS)} />
       <DuplicateOverride state={state} label={defaults ? "Save anyway" : "Create anyway"} />
       <div className="flex justify-end gap-2 border-t border-stone-100 pt-4">
         <ButtonLink href={cancelHref} variant="secondary">Cancel</ButtonLink>
-        <Button type="submit" disabled={pending}>{pending ? "Saving…" : submitLabel}</Button>
+        <Button type="submit" loading={pending}>{pending ? "Saving…" : submitLabel}</Button>
       </div>
     </form>
   );

@@ -8,6 +8,7 @@ import { activeTeam, listEnquiries } from "@/server/queries/enquiries";
 import { ButtonLink, EmptyState, PageHeader, TableSkeleton, filterClass } from "@/components/ui";
 import { PriorityBadge, StageBadge } from "@/components/badges";
 import { Pagination, str } from "@/components/lists/pagination";
+import { ViewTabs } from "@/components/lists/view-tabs";
 
 export const metadata: Metadata = { title: "Enquiries" };
 
@@ -61,17 +62,7 @@ async function EnquiryResults({ searchParams }: { searchParams: PageProps<"/enqu
 
   return (
     <>
-      <div className="mb-3 flex flex-wrap gap-2">
-        {QUICK_VIEWS.map((v) => (
-          <Link
-            key={v.label}
-            href={`/enquiries?${new URLSearchParams(v.params)}`}
-            className={`rounded-full border px-3 py-1 text-xs font-medium ${isView(v.params) ? "border-emerald-800 bg-emerald-800 text-white" : "border-stone-300 bg-white text-stone-700 hover:bg-stone-50"}`}
-          >
-            {v.label}
-          </Link>
-        ))}
-      </div>
+      <ViewTabs basePath="/enquiries" views={QUICK_VIEWS} isActive={isView} />
       <form className="mb-4 flex flex-wrap gap-2" role="search">
         <input name="q" defaultValue={filters.q} placeholder="Search ID, product or customer…" aria-label="Search enquiries" className={`${filterClass} min-w-48 max-w-xs flex-1`} />
         <select name="stage" defaultValue={filters.stage ?? ""} aria-label="Stage" className={filterClass}>
@@ -94,16 +85,16 @@ async function EnquiryResults({ searchParams }: { searchParams: PageProps<"/enqu
           {options(SOURCE_LABELS).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
         {filters.followUp && <input type="hidden" name="followUp" value={filters.followUp} />}
-        <button className="rounded-lg border border-stone-300 bg-white px-3.5 py-2 text-sm font-medium hover:bg-stone-50">Filter</button>
+        <button className="h-9 rounded-lg border border-stone-900/[0.12] bg-white px-3.5 text-sm font-medium transition-colors hover:bg-stone-50">Filter</button>
         {filtered && <Link href="/enquiries" className="self-center px-2 text-sm text-stone-500 hover:text-stone-800">Clear</Link>}
       </form>
 
       {rows.length === 0 ? (
         <EmptyState title={filtered ? "No enquiries match those filters" : "No enquiries yet"} />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white shadow-sm">
+        <div className="animate-rise overflow-x-auto rounded-2xl border border-stone-900/[0.08] bg-white">
           <table className="min-w-full divide-y divide-stone-100 text-sm">
-            <thead className="bg-stone-50 text-left text-xs font-medium uppercase tracking-wide text-stone-500">
+            <thead className="bg-stone-50 text-left text-xs font-medium text-stone-500">
               <tr>
                 <th className="px-4 py-3">Enquiry</th>
                 <th className="px-4 py-3">Customer</th>
@@ -120,13 +111,13 @@ async function EnquiryResults({ searchParams }: { searchParams: PageProps<"/enqu
                 const overdue = open && e.nextFollowUpOn && e.nextFollowUpOn < today;
                 const dueToday = open && e.nextFollowUpOn && e.nextFollowUpOn.getTime() === today.getTime();
                 return (
-                  <tr key={e.id} className="hover:bg-stone-50">
+                  <tr key={e.id} className="relative transition-colors hover:bg-stone-50">
                     <td className="max-w-xs px-4 py-3">
-                      <Link href={`/enquiries/${e.id}`} className="block truncate font-medium text-stone-900 hover:text-emerald-800">{e.productInterest}</Link>
+                      <Link href={`/enquiries/${e.id}`} className="block truncate font-medium text-stone-900 hover:text-emerald-800 after:absolute after:inset-0">{e.productInterest}</Link>
                       <div className="text-xs text-stone-500">{e.code} · {SOURCE_LABELS[e.source]}</div>
                     </td>
                     <td className="px-4 py-3">
-                      <Link href={`/customers/${e.customer.id}`} className="hover:text-emerald-800">{e.customer.name}</Link>
+                      <Link href={`/customers/${e.customer.id}`} className="relative z-10 hover:text-emerald-800">{e.customer.name}</Link>
                       {e.customer.businessName && <div className="text-xs text-stone-500">{e.customer.businessName}</div>}
                     </td>
                     <td className="px-4 py-3"><StageBadge stage={e.stage} /></td>

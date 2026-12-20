@@ -7,8 +7,8 @@ Phase 1 of the SLE CRM (see `SLE_CRM_Development_Plan.pdf`).
 | 1 | Database design & architecture | ✅ Schema for **all five** Phase 1 modules |
 | 2 | Customer Master | ✅ Built |
 | 3 | Enquiry Management | ✅ Built |
-| 4 | Requirement Sheet | Schema ready, screens next |
-| 5 | Quotation Engine | Schema ready, screens next |
+| 4 | Requirement Sheet | ✅ Built |
+| 5 | Quotation Engine | ✅ Built |
 | 6 | Order Management | Schema ready, screens next |
 | 7 | Payment Tracking | Schema ready, screens next |
 | 8 | Testing & deployment | — |
@@ -21,7 +21,7 @@ Phase 1 of the SLE CRM (see `SLE_CRM_Development_Plan.pdf`).
 - First-enquiry date and last-interaction date are maintained automatically.
 - Search across name, business, email, customer ID, city and phone, plus filters for category and source.
 - Duplicate detection on phone number. Matching uses the last 10 digits, so `+91 98765 43210`, `098765 43210` and `9876543210` are treated as the same number. Staff can override it with "Create anyway".
-- Unified profile showing enquiries, the full interaction timeline (calls, WhatsApp, email, meetings, notes, plus automatic system events) and purchase history (fills in once Orders is built).
+- Unified profile showing enquiries, the full interaction timeline (calls, WhatsApp, email, meetings, notes, plus automatic system events) and their orders with what is still owed.
 - WhatsApp/email opt-in is captured now, so Phase 2 campaigns can respect consent from day one.
 
 **Enquiry Management**
@@ -39,6 +39,42 @@ Phase 1 of the SLE CRM (see `SLE_CRM_Development_Plan.pdf`).
 - Every stage change and reassignment is recorded in the stage history and the customer's timeline.
 - Enquiry list with quick views: My open, Follow-ups due today, Overdue, Unassigned. Also filters for stage, assignee, priority and source.
 
+**Requirement Sheet** (Requirements, or "Add requirement sheet" on an enquiry)
+- Products with category, quantity and specifications. Names can be picked from the product catalogue (category filled in automatically) or typed freely.
+- Customisation, delivery location (pre-filled from the customer's address), expected delivery date, budget and remarks.
+- Photos and documents (JPG/PNG/WebP/HEIC, PDF, Word, Excel, CSV). Phone photos are shrunk in the browser before upload. Files are stored privately and only signed-in staff can open them.
+- Linked to the customer and, optionally, an enquiry. Saving a sheet for an enquiry at New or Contacted moves it to Requirement Received automatically.
+- Shown on the enquiry and on the customer profile; searchable by sheet ID, customer, enquiry or product.
+
+**Quotation Engine** (Quotations; "Create quotation" on a requirement sheet or enquiry)
+- Starts from a requirement sheet: its products are copied in, priced from the **product catalogue** (Products) where linked.
+- Per line: description, quantity, unit price, discount (₹ or %), GST %. Shipping is added at the end. Totals, GST by rate and the grand total update as you type and are recalculated on the server in whole paise.
+- **Approval**: every quotation made by Sales must be approved by Management/Admin before it can be sent ("Send for approval" → "Approve" or "Request changes" with a note). Editing an approved quotation withdraws the approval. Management/Admin quotes can be sent directly.
+- **Statuses**: Draft, Pending approval, Sent, Viewed, Accepted, Rejected, Revised.
+  - "Mark as sent" creates a private customer link (`/q/…`) with WhatsApp and email share buttons.
+  - The first time the customer opens the link it is marked **Viewed**. Staff and WhatsApp/Facebook link previews don't count.
+- **PDF** download and preview with letterhead, GSTIN, CGST + SGST or IGST (decided by the company state in settings vs the customer's state), amount in words, terms and bank details.
+- **Revise** copies a sent quotation into a new draft version (`QTN-00001-R2`). The old version stays current until the revision is sent, then becomes Revised, and its link points the customer to the new one.
+- The enquiry moves itself along: drafting → Quotation Pending, sending → Quotation Sent, customer accepts → Negotiation.
+- **Two currencies: INR and AED.**
+  - INR quotations use Indian GST (CGST + SGST or IGST) and the India letterhead.
+  - AED quotations use **UAE VAT** (5% standard, 0% for zero-rated supplies such as exports), show the **TRN**, give the amount in words in Dirhams and Fils, and use the separate UAE letterhead, bank details and terms.
+  - Customers in the UAE default to AED. Switching currency re-prices catalogue items: products can carry an optional AED price.
+- Company details for India and the UAE, default terms, validity period and bank details are under **Company & quotations** (Admin/Management).
+
+**Orders & Payments** (Orders, Payments; "Create order" on an accepted quotation)
+- An accepted quotation becomes an order (`ORD-00001`) with one click. Items, prices, tax, shipping and the currency (INR or AED) are copied from the quotation, which is then locked against revision.
+- Creating the order moves the enquiry to **Converted**. An advance received at the time can be recorded on the same form.
+- **Order status**: Confirmed → In production → Dispatched → Delivered → Completed, plus "Awaiting payment" (a hold) and Cancelled.
+  - Dispatch and delivery dates fill in when the order is moved along, and can be edited along with courier, tracking number, delivery address and notes.
+  - A delivered order completes itself once it is fully paid, and drops back to Delivered if a payment is later removed or refunded.
+  - Cancelling needs a reason (Admin/Management) and can be undone. A cancelled order only accepts refunds.
+- **Payments**: advance, part payment, final payment and refund, with method (bank transfer, UPI, cash, card, cheque), date, reference (UTR/UPI/cheque no.) and a note.
+  - The order shows order value, received, balance due and a paid bar. Payments that would exceed the balance, or refunds larger than what was received, are refused. The order row is locked while a payment is saved, so two people can't overpay it at once.
+  - Paid amount and payment status (Unpaid, Part paid, Paid, Refunded) are recalculated from the payment rows on every change.
+- **Lists**: Orders (Open, Payment due, Dispatched, Completed, with the total balance due) and Payments (by month, type and method, with net received). Orders also appear on the customer and enquiry pages.
+- Every order event and payment is written to the customer's timeline.
+
 **Automatic lead capture** (Lead capture page, Admin & Management)
 - **Facebook & Instagram lead ads** arrive through a signed Meta webhook. A catch-up import pulls leads from the last 1–90 days, for example ones that came in before setup.
 - **WhatsApp** (WhatsApp Business app + Cloud API "coexistence"): staff keep using the WhatsApp Business app on their phone. The CRM receives a copy of every message through the same signed Meta webhook.
@@ -52,17 +88,17 @@ Phase 1 of the SLE CRM (see `SLE_CRM_Development_Plan.pdf`).
 - Customers are matched by phone (last 10 digits) or email. A repeat lead within 14 days is added to that customer's open enquiry instead of opening a new one.
 - New enquiries go to `LEAD_ASSIGNEE_EMAIL` if set, otherwise to Enquiries → Unassigned.
 
-**Dashboard**: open enquiries, new this week, overdue follow-ups, 90-day conversion rate, my follow-ups due, pipeline by stage, enquiries by source.
+**Dashboard**: open enquiries, new this week, overdue follow-ups, 90-day conversion rate, balance due on orders, my follow-ups due, pipeline by stage, enquiries by source. Accounts sees balance due, this month's receipts and the oldest unpaid orders.
 
 **Access control**: email/password sign-in with role-based permissions.
 
-| Role | Customers | Enquiries | Team & access |
-|---|---|---|---|
-| Admin | edit | edit | ✅ |
-| Management | edit | edit | — |
-| Sales | edit | edit | — |
-| Accounts | view + log interactions | — | — |
-| Marketing | view + log interactions | — | — |
+| Role | Customers | Enquiries | Requirements | Quotations | Orders | Payments | Products & settings | Team & access |
+|---|---|---|---|---|---|---|---|---|
+| Admin | edit | edit | edit | edit + approve | edit + cancel | record | edit | ✅ |
+| Management | edit | edit | edit | edit + approve | edit + cancel | record | edit | — |
+| Sales | edit | edit | edit | edit (needs approval to send) | create + update | view | view products | — |
+| Accounts | view + log interactions | — | — | view | view | record | view products | — |
+| Marketing | view + log interactions | — | — | — | — | — | — | — |
 
 Permissions live in [src/lib/permissions.ts](src/lib/permissions.ts) and are enforced on every page and every server action, not just hidden in the UI.
 
@@ -99,6 +135,7 @@ Other scripts: `npm run typecheck`, `npm run lint`, `npm run build`, `npm run db
 | `META_APP_ID`, `META_WA_CONFIG_ID` | Meta App ID and the Embedded Signup configuration ID; they enable the "Connect WhatsApp" button. |
 | `LEAD_ASSIGNEE_EMAIL` | Optional: assign every automatic lead to this user. |
 | `CRON_SECRET` | Protects the daily retry job (`vercel.json`). |
+| `BLOB_READ_WRITE_TOKEN` | Set automatically when a **private** Vercel Blob store is connected to the project; stores requirement photos and files. Without it (local development) files are saved to `./.uploads`. |
 
 ## Architecture
 
@@ -116,6 +153,7 @@ Customer ──< Enquiry ──< EnquiryStageChange
 Customer ──< RequirementSheet ──< RequirementItem, Attachment
 Customer ──< Quotation ──< QuotationItem       (versioned: Quotation.previousVersion)
 Quotation ──1 Order ──< OrderItem, Payment     (Order.amountPaid / paymentStatus kept in sync)
+Enquiry ──< Order                               (creating an order converts the enquiry)
 Product  ── referenced by requirement, quotation and order items
 ```
 

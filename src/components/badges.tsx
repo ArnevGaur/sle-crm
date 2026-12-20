@@ -1,11 +1,55 @@
-import type { EnquiryStage, Priority } from "@/generated/prisma/enums";
-import { PRIORITY_LABELS, PRIORITY_STYLES, STAGE_LABELS, STAGE_STYLES } from "@/lib/labels";
+import type { EnquiryStage, OrderStatus, PaymentStatus, Priority, QuotationStatus } from "@/generated/prisma/enums";
+import {
+  ORDER_STATUS_LABELS,
+  ORDER_STATUS_STYLES,
+  PAYMENT_STATUS_LABELS,
+  PAYMENT_STATUS_STYLES,
+  PRIORITY_LABELS,
+  PRIORITY_STYLES,
+  QUOTATION_STATUS_LABELS,
+  QUOTATION_STATUS_STYLES,
+  STAGE_LABELS,
+  STAGE_STYLES,
+} from "@/lib/labels";
 import { Badge } from "@/components/ui";
 
+const muted = "bg-white text-stone-500 ring-stone-900/10";
+const done = "bg-emerald-50 text-emerald-900 ring-emerald-900/15";
+
 export function StageBadge({ stage }: { stage: EnquiryStage }) {
-  return <Badge className={STAGE_STYLES[stage]}>{STAGE_LABELS[stage]}</Badge>;
+  return (
+    <Badge dot={STAGE_STYLES[stage]} className={stage === "LOST" ? muted : stage === "CONVERTED" ? done : undefined}>
+      {STAGE_LABELS[stage]}
+    </Badge>
+  );
 }
 
 export function PriorityBadge({ priority }: { priority: Priority }) {
-  return <Badge className={PRIORITY_STYLES[priority]}>{PRIORITY_LABELS[priority]}</Badge>;
+  return <Badge dot={PRIORITY_STYLES[priority]}>{PRIORITY_LABELS[priority]}</Badge>;
+}
+
+/** "Approved" is a draft that a manager has signed off, ready to send. */
+export function QuotationStatusBadge({ status, approved }: { status: QuotationStatus; approved?: boolean }) {
+  if (status === "DRAFT" && approved) return <Badge dot="bg-emerald-500">Approved</Badge>;
+  return (
+    <Badge dot={QUOTATION_STATUS_STYLES[status]} className={status === "REVISED" ? muted : status === "ACCEPTED" ? done : undefined}>
+      {QUOTATION_STATUS_LABELS[status]}
+    </Badge>
+  );
+}
+
+export function OrderStatusBadge({ status }: { status: OrderStatus }) {
+  return (
+    <Badge dot={ORDER_STATUS_STYLES[status]} className={status === "CANCELLED" ? muted : status === "COMPLETED" ? done : undefined}>
+      {ORDER_STATUS_LABELS[status]}
+    </Badge>
+  );
+}
+
+export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
+  return (
+    <Badge dot={PAYMENT_STATUS_STYLES[status]} className={status === "REFUNDED" ? muted : status === "PAID" ? done : undefined}>
+      {PAYMENT_STATUS_LABELS[status]}
+    </Badge>
+  );
 }

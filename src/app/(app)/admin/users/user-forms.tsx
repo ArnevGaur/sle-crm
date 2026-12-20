@@ -32,7 +32,7 @@ export function CreateUserForm() {
       <Field label="Temporary password" name="new-password" error={err("password")} required hint="At least 10 characters. Share it privately.">
         <input id="new-password" name="password" type="password" autoComplete="new-password" required minLength={10} className={inputClass} />
       </Field>
-      <Button type="submit" disabled={pending} className="w-full">{pending ? "Adding…" : "Add user"}</Button>
+      <Button type="submit" loading={pending} className="w-full">{pending ? "Adding…" : "Add user"}</Button>
     </form>
   );
 }
@@ -57,8 +57,8 @@ export function UserRow({ user, isMe }: { user: UserView; isMe: boolean }) {
           <p className="text-xs text-stone-500">{user.email} · added {user.createdAt}</p>
         </div>
         <div className="flex items-center gap-2">
-          <Badge className="bg-stone-100 text-stone-700 ring-stone-200">{ROLE_LABELS[user.role]}</Badge>
-          {!user.active && <Badge className="bg-red-50 text-red-700 ring-red-200">Deactivated</Badge>}
+          <Badge>{ROLE_LABELS[user.role]}</Badge>
+          {!user.active && <Badge dot="bg-red-600" className="bg-white text-stone-500 ring-stone-900/10">Deactivated</Badge>}
           <button type="button" onClick={() => setEditing((e) => !e)} className="text-xs font-medium text-emerald-800 hover:underline">
             {editing ? "Close" : "Edit"}
           </button>
@@ -84,7 +84,7 @@ export function UserRow({ user, isMe }: { user: UserView; isMe: boolean }) {
               <input type="checkbox" name={isMe ? undefined : "active"} defaultChecked={user.active} disabled={isMe} className="size-4 accent-emerald-800" />
               Active
             </label>
-            <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save"}</Button>
+            <Button type="submit" loading={pending}>{pending ? "Saving…" : "Save"}</Button>
           </div>
         </form>
       )}

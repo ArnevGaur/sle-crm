@@ -1,5 +1,6 @@
 "use client";
 
+import { useActionToast } from "@/components/toast";
 import { useActionState, useState } from "react";
 import type { EnquiryStage } from "@/generated/prisma/enums";
 import { changeStageAction } from "@/server/actions/enquiries";
@@ -8,6 +9,7 @@ import { Alert, Button, Field, inputClass } from "@/components/ui";
 
 export function StageForm({ enquiryId, current }: { enquiryId: string; current: EnquiryStage }) {
   const [state, action, pending] = useActionState(changeStageAction, {});
+  useActionToast(state, "Stage updated");
   const [stage, setStage] = useState<EnquiryStage>(current);
   const [prevCurrent, setPrevCurrent] = useState(current);
   // Follow the server value after a successful change.
@@ -20,7 +22,6 @@ export function StageForm({ enquiryId, current }: { enquiryId: string; current: 
     <form action={action} className="space-y-3">
       <input type="hidden" name="enquiryId" value={enquiryId} />
       {state.error && <Alert>{state.error}</Alert>}
-      {state.ok && <Alert tone="success">{state.message}</Alert>}
       <Field label="Move to stage" name="stage">
         <select id="stage" name="stage" value={stage} onChange={(e) => setStage(e.target.value as EnquiryStage)} className={inputClass}>
           {STAGES.map((s) => (
@@ -37,7 +38,7 @@ export function StageForm({ enquiryId, current }: { enquiryId: string; current: 
           <input id="note" name="note" className={inputClass} placeholder="Optional" />
         </Field>
       )}
-      <Button type="submit" disabled={pending || stage === current} className="w-full">
+      <Button type="submit" loading={pending} disabled={stage === current} className="w-full">
         {pending ? "Updating…" : "Update stage"}
       </Button>
     </form>

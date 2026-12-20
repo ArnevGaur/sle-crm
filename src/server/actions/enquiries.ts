@@ -2,9 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
-import { db, type Tx } from "@/lib/db";
+import { db } from "@/lib/db";
 import { AuthError, requireActionUser, type CurrentUser } from "@/lib/auth";
 import { nextCode } from "@/lib/codes";
+import { setEnquiryStage, touchCustomer } from "@/server/enquiry-stage";
 import { STAGE_LABELS } from "@/lib/labels";
 import type { EnquiryStage } from "@/generated/prisma/enums";
 import {
@@ -17,8 +18,6 @@ import {
   type FormState,
 } from "@/lib/validation";
 
-const CLOSED: EnquiryStage[] = ["CONVERTED", "LOST"];
-
 function authFailure(e: unknown, values?: Record<string, string>): FormState {
   if (e instanceof AuthError) return { error: e.message, values };
   throw e;
@@ -28,13 +27,6 @@ async function assertAssignable(assignedToId: string | null) {
   if (!assignedToId) return true;
   const u = await db.user.findUnique({ where: { id: assignedToId }, select: { active: true } });
   return !!u?.active;
-}
-
-async function touchCustomer(tx: Tx, customerId: string, at: Date) {
-  await tx.customer.updateMany({
-    where: { id: customerId, OR: [{ lastInteractionAt: null }, { lastInteractionAt: { lt: at } }] },
-    data: { lastInteractionAt: at },
-  });
 }
 
 export async function createEnquiryAction(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -205,28 +197,7 @@ async function applyStageChange(
 
   const now = new Date();
   await db.$transaction(async (tx) => {
-    await tx.enquiry.update({
-      where: { id: enquiryId },
-      data: {
-        stage,
-        closedAt: CLOSED.includes(stage) ? now : null,
-        lostReason: stage === "LOST" ? lostReason : null,
-      },
-    });
-    await tx.enquiryStageChange.create({
-      data: { enquiryId, fromStage: enquiry.stage, toStage: stage, note: stage === "LOST" ? lostReason : note, changedById: user.id },
-    });
-    const detail = stage === "LOST" ? ` (reason: ${lostReason})` : note ? ` — ${note}` : "";
-    await tx.interaction.create({
-      data: {
-        customerId: enquiry.customerId,
-        enquiryId,
-        type: "SYSTEM",
-        summary: `${enquiry.code} moved from ${STAGE_LABELS[enquiry.stage]} to ${STAGE_LABELS[stage]}${detail}`,
-        occurredAt: now,
-        userId: user.id,
-      },
-    });
+    await setEnquiryStage(tx, { id: enquiryId, ...enquiry }, stage, { userId: user.id, note, lostReason, at: now });
     await touchCustomer(tx, enquiry.customerId, now);
   });
   return null;

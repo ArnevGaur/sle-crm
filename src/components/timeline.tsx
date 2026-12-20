@@ -14,10 +14,10 @@ type Item = {
 };
 
 const DOT: Record<InteractionType, string> = {
-  CALL: "bg-sky-500",
+  CALL: "bg-emerald-700",
   WHATSAPP: "bg-emerald-500",
-  EMAIL: "bg-indigo-500",
-  MEETING: "bg-amber-500",
+  EMAIL: "bg-emerald-300",
+  MEETING: "bg-brass-500",
   NOTE: "bg-stone-500",
   SYSTEM: "bg-stone-300",
 };

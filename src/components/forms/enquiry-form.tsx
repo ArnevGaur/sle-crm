@@ -49,8 +49,8 @@ export function EnquiryForm({
     <form action={formAction} className="space-y-6">
       {state.error && <Alert>{state.error}</Alert>}
 
-      <section className="rounded-xl border border-stone-200 bg-white p-6 shadow-sm">
-        <h2 className="mb-4 text-sm font-semibold text-stone-800">Customer</h2>
+      <section className="rounded-2xl border border-stone-900/[0.08] bg-white p-6">
+        <h2 className="mb-4 text-sm font-medium text-stone-800">Customer</h2>
         {allowNewCustomer ? (
           <>
             <input type="hidden" name="customerMode" value={mode} />
@@ -89,8 +89,8 @@ export function EnquiryForm({
         )}
       </section>
 
-      <section className="rounded-xl border border-stone-200 bg-white p-6 shadow-sm">
-        <h2 className="mb-4 text-sm font-semibold text-stone-800">Enquiry</h2>
+      <section className="rounded-2xl border border-stone-900/[0.08] bg-white p-6">
+        <h2 className="mb-4 text-sm font-medium text-stone-800">Enquiry</h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Interested product(s)" name="productInterest" error={err("productInterest")} required className="sm:col-span-2">
             <input id="productInterest" name="productInterest" defaultValue={v("productInterest")} required className={inputClass} placeholder="e.g. Handwoven jute rugs, 3x5 ft" />
@@ -128,7 +128,7 @@ export function EnquiryForm({
 
       <div className="flex justify-end gap-2">
         <ButtonLink href={cancelHref} variant="secondary">Cancel</ButtonLink>
-        <Button type="submit" disabled={pending}>{pending ? "Saving…" : submitLabel}</Button>
+        <Button type="submit" loading={pending}>{pending ? "Saving…" : submitLabel}</Button>
       </div>
     </form>
   );

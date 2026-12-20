@@ -87,9 +87,20 @@ export async function getCustomerProfile(id: string) {
           enquiry: { select: { id: true, code: true } },
         },
       },
+      quotations: {
+        where: { status: { not: "REVISED" } },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+        select: { id: true, code: true, status: true, approvedById: true, grandTotal: true, currency: true, issuedOn: true },
+      },
+      requirementSheets: {
+        orderBy: { createdAt: "desc" },
+        take: 20,
+        select: { id: true, code: true, createdAt: true, items: { orderBy: { sortOrder: "asc" }, take: 3, select: { productName: true, quantity: true } }, _count: { select: { items: true } } },
+      },
       orders: {
         orderBy: { orderedOn: "desc" },
-        select: { id: true, code: true, orderedOn: true, status: true, orderValue: true, paymentStatus: true },
+        select: { id: true, code: true, orderedOn: true, status: true, orderValue: true, amountPaid: true, currency: true, paymentStatus: true },
       },
     },
   });
