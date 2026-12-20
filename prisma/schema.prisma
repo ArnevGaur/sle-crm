@@ -309,6 +309,8 @@ model Product {
   taxRatePct       Decimal  @default(0) @db.Decimal(5, 2) // GST %
   // Optional price for AED (UAE) quotations, before VAT.
   unitPriceAed     Decimal? @db.Decimal(12, 2)
+  // Product photo, e.g. the Shopify CDN image (https only, see lib/quote-image).
+  imageUrl         String?
   active           Boolean  @default(true)
   // Reserved for Phase 2 Shopify product sync.
   shopifyProductId String?  @unique
@@ -390,6 +392,8 @@ model QuotationItem {
   discountAmount Decimal   @default(0) @db.Decimal(12, 2)
   taxRatePct     Decimal   @default(0) @db.Decimal(5, 2)
   lineTotal      Decimal   @db.Decimal(12, 2)
+  // Picture shown on the quotation: a Shopify CDN URL or "upload:<storage key>".
+  imageUrl       String?
   sortOrder      Int       @default(0)
 }
 

@@ -2,9 +2,10 @@ import Image from "next/image";
 import { formatMoneyExact } from "@/lib/money";
 import { formatDbDate } from "@/lib/time";
 import { amountInWords, taxRows, type QuoteDoc } from "@/lib/quote-doc";
+import { imageSrc } from "@/lib/quote-image";
 
 /** On-screen quotation, laid out like the PDF. */
-export function QuotationDocument({ doc }: { doc: QuoteDoc }) {
+export function QuotationDocument({ doc, shareToken }: { doc: QuoteDoc; shareToken?: string }) {
   const co = doc.company;
   const coAddress = co.address;
   const money = (v: number) => formatMoneyExact(v, doc.currency);
@@ -54,12 +55,20 @@ export function QuotationDocument({ doc }: { doc: QuoteDoc }) {
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-100">
-            {doc.items.map((i, n) => (
+            {doc.items.map((i, n) => {
+              const img = imageSrc(i.image, { width: 240, shareToken });
+              return (
               <tr key={n} className="align-top">
                 <td className="px-3 py-2.5 text-stone-500">{n + 1}</td>
-                <td className="px-3 py-2.5 whitespace-pre-line">
-                  {i.description}
-                  {i.sku && <span className="block text-xs text-stone-500">SKU {i.sku}</span>}
+                <td className="px-3 py-2.5">
+                  <div className="flex gap-3">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- Shopify CDN or private upload */}
+                    {img && <img src={img} alt="" loading="lazy" className="size-16 shrink-0 rounded-md border border-stone-900/[0.06] object-cover" />}
+                    <div className="whitespace-pre-line">
+                      {i.description}
+                      {i.sku && <span className="block text-xs text-stone-500">SKU {i.sku}</span>}
+                    </div>
+                  </div>
                 </td>
                 <td className="px-3 py-2.5 text-right tabular-nums">{i.quantity}</td>
                 <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">{money(i.unitPrice)}</td>
@@ -67,7 +76,8 @@ export function QuotationDocument({ doc }: { doc: QuoteDoc }) {
                 <td className="px-3 py-2.5 text-right tabular-nums whitespace-nowrap">{i.taxRatePct}%</td>
                 <td className="px-3 py-2.5 text-right font-medium tabular-nums whitespace-nowrap">{money(i.total)}</td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>

@@ -17,6 +17,7 @@ import { readFileSync } from "node:fs";
 import * as XLSX from "xlsx";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
+import { isShopifyImage } from "../src/lib/quote-image";
 
 const args = process.argv.slice(2);
 const file = args.find((a) => !a.startsWith("--"));
@@ -65,6 +66,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 type Parent = {
   title: string;
+  image: string | null;
   body: string;
   type: string;
   category: string;
@@ -75,6 +77,7 @@ type Parent = {
 };
 type Item = {
   shopifyProductId: string;
+  imageUrl: string | null;
   sku: string | null;
   name: string;
   category: string | null;
@@ -94,6 +97,9 @@ for (const r of rows) {
   if (clean(r["Title"])) {
     parents.set(handle, {
       title: stripBrand(clean(r["Title"])),
+      image: isShopifyImage(clean(r["Image Src"]))
+        ? clean(r["Image Src"])
+        : null,
       body: r["Body (HTML)"] ?? "",
       type: clean(r["Type"]),
       category: clean(r["Product Category"]),
@@ -121,6 +127,7 @@ for (const r of rows) {
       : "");
   items.push({
     shopifyProductId: isVariant ? `${handle}#${slug(value)}` : handle,
+    imageUrl: p.image,
     sku: clean(r["Variant SKU"]) || null,
     name: isVariant ? `${p.title} (${value})` : p.title,
     category: category || null,

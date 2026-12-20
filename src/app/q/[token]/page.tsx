@@ -54,7 +54,7 @@ async function SharedQuotation({ params }: { params: PageProps<"/q/[token]">["pa
           Download PDF
         </a>
       </div>
-      <QuotationDocument doc={doc} />
+      <QuotationDocument doc={doc} shareToken={token} />
     </>
   );
 }

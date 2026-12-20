@@ -14,6 +14,8 @@ export async function quoteProducts(): Promise<QuoteProduct[]> {
     id: p.id,
     name: p.name,
     sku: p.sku,
+    category: p.category,
+    imageUrl: p.imageUrl,
     description: p.description,
     unitPrice: Number(p.unitPrice),
     unitPriceAed: p.unitPriceAed === null ? null : Number(p.unitPriceAed),
@@ -66,6 +68,7 @@ export async function linesFromRequirement(sheetId: string, currency: Currency):
       unitPrice: !i.product ? "" : currency === "AED" ? (i.product.unitPriceAed?.toString() ?? "") : i.product.unitPrice.toString(),
       discount: "",
       taxRatePct: currency === "AED" ? String(CURRENCY_INFO.AED.defaultRate) : i.product ? i.product.taxRatePct.toString() : String(CURRENCY_INFO.INR.defaultRate),
+      imageUrl: i.product?.imageUrl ?? null,
     })),
   };
 }

@@ -37,6 +37,7 @@ function itemRows(items: QuotationItemInput[]) {
     unitPrice: it.unitPrice,
     discountAmount: it.discount,
     taxRatePct: it.taxRatePct,
+    imageUrl: it.imageUrl,
     lineTotal: lineTotals({ quantity: it.quantity, unitPrice: it.unitPrice, discount: it.discount, taxRatePct: it.taxRatePct }).total,
     sortOrder: i,
   }));
@@ -310,6 +311,7 @@ export async function reviseQuotationAction(quoteId: string): Promise<Result> {
             discountAmount: i.discountAmount,
             taxRatePct: i.taxRatePct,
             lineTotal: i.lineTotal,
+            imageUrl: i.imageUrl,
             sortOrder: i.sortOrder,
           })),
         },

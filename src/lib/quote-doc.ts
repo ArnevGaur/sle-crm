@@ -20,7 +20,7 @@ export type QuoteDoc = {
     address: string;
     state: string | null;
   };
-  items: { description: string; sku: string | null; quantity: number; unitPrice: number; discount: number; taxRatePct: number; taxable: number; tax: number; total: number }[];
+  items: { description: string; sku: string | null; image: string | null; quantity: number; unitPrice: number; discount: number; taxRatePct: number; taxable: number; tax: number; total: number }[];
   subtotal: number;
   discountTotal: number;
   shipping: number;
@@ -46,7 +46,7 @@ export function buildQuoteDoc(
     terms: string | null;
     notes: string | null;
     customer: { name: string; businessName: string | null; phone: string; email: string | null; gstin: string | null; addressLine: string | null; city: string | null; state: string | null; pincode: string | null; country: string | null };
-    items: { description: string; quantity: number; unitPrice: Dec; discountAmount: Dec; taxRatePct: Dec; product: { sku: string | null } | null }[];
+    items: { description: string; quantity: number; unitPrice: Dec; discountAmount: Dec; taxRatePct: Dec; imageUrl: string | null; product: { sku: string | null } | null }[];
   },
   settings: CompanySettings,
   uaeDefaultTerms: string | null = null,
@@ -56,7 +56,7 @@ export function buildQuoteDoc(
   const items = q.items.map((i) => {
     const input = { quantity: i.quantity, unitPrice: Number(i.unitPrice.toString()), discount: Number(i.discountAmount.toString()), taxRatePct: Number(i.taxRatePct.toString()) };
     const t = lineTotals(input);
-    return { description: i.description, sku: i.product?.sku ?? null, ...input, taxable: t.taxable, tax: t.tax, total: t.total };
+    return { description: i.description, sku: i.product?.sku ?? null, image: i.imageUrl, ...input, taxable: t.taxable, tax: t.tax, total: t.total };
   });
   const totals = quoteTotals(items, Number(q.shipping.toString()));
   const norm = (s: string | null) => s?.trim().toLowerCase().replace(/\s+/g, " ") || null;

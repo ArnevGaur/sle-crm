@@ -65,6 +65,7 @@ async function EditQuotation({ params }: { params: PageProps<"/quotations/[id]/e
             unitPrice: i.unitPrice.toString(),
             discount: Number(i.discountAmount) ? i.discountAmount.toString() : "",
             taxRatePct: i.taxRatePct.toString(),
+            imageUrl: i.imageUrl,
           })),
         }}
       />

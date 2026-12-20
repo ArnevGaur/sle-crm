@@ -10,8 +10,20 @@ import type { EnquiryStage } from "@/generated/prisma/enums";
 import type { FormState } from "@/lib/validation";
 import { Alert, Button, ButtonLink, Field, cx, inputClass } from "@/components/ui";
 import { CustomerPicker, type PickedCustomer } from "./customer-picker";
+import { ProductSearch } from "./product-search";
+import { LineImage } from "./line-image";
 
-export type QuoteProduct = { id: string; name: string; sku: string | null; description: string | null; unitPrice: number; unitPriceAed: number | null; taxRatePct: number };
+export type QuoteProduct = {
+  id: string;
+  name: string;
+  sku: string | null;
+  category: string | null;
+  imageUrl: string | null;
+  description: string | null;
+  unitPrice: number;
+  unitPriceAed: number | null;
+  taxRatePct: number;
+};
 
 /** Catalogue price and tax rate for a currency (AED uses the AED price and UAE VAT). */
 function catalogue(p: QuoteProduct, currency: Currency) {
@@ -27,6 +39,7 @@ export type QuoteLineValue = {
   unitPrice: string;
   discount: string; // "500" or "10%"
   taxRatePct: string;
+  imageUrl?: string | null;
 };
 
 export type QuotationDefaults = {
@@ -41,14 +54,14 @@ export type QuotationDefaults = {
   items?: QuoteLineValue[];
 };
 
-type Line = QuoteLineValue & { key: number; picker: string };
+type Line = QuoteLineValue & { key: number };
 
 const num = (s: string) => {
   const n = Number(s.replace(/[,₹\s]/g, ""));
   return Number.isFinite(n) ? n : NaN;
 };
 
-const blank = (key: number, taxRatePct: string): Line => ({ key, picker: "", productId: null, description: "", quantity: "1", unitPrice: "", discount: "", taxRatePct });
+const blank = (key: number, taxRatePct: string): Line => ({ key, productId: null, description: "", quantity: "1", unitPrice: "", discount: "", taxRatePct, imageUrl: null });
 
 export function QuotationForm({
   action,
@@ -82,7 +95,7 @@ export function QuotationForm({
   const [state, formAction, pending] = useActionState(action, {});
   const nextKey = useRef(1000);
   const [lines, setLines] = useState<Line[]>(() =>
-    defaults.items?.length ? defaults.items.map((it, i) => ({ ...it, key: i, picker: "" })) : [blank(0, String(CURRENCY_INFO[defaults.currency].defaultRate))],
+    defaults.items?.length ? defaults.items.map((it, i) => ({ ...it, key: i })) : [blank(0, String(CURRENCY_INFO[defaults.currency].defaultRate))],
   );
   const [shipping, setShipping] = useState(defaults.shipping ?? "");
   const [currency, setCurrency] = useState<Currency>((state.values?.currency as Currency) ?? defaults.currency);
@@ -91,8 +104,6 @@ export function QuotationForm({
   const info = CURRENCY_INFO[currency];
   const err = (name: string) => state.fieldErrors?.[name];
   const v = (name: "enquiryId" | "requirementSheetId" | "issuedOn" | "validUntil" | "notes") => state.values?.[name] ?? defaults[name] ?? "";
-
-  const byName = new Map(products.map((p) => [p.name.toLowerCase(), p]));
 
   // Derived per-line numbers; invalid input shows as an inline error, not NaN.
   const computed = lines.map((l) => {
@@ -119,19 +130,19 @@ export function QuotationForm({
       unitPrice: l.unitPrice.replace(/[,₹\s]/g, ""),
       discount: computed[i].discount ?? l.discount,
       taxRatePct: l.taxRatePct,
+      imageUrl: l.imageUrl ?? null,
     })),
   );
 
   const update = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
 
-  function pickProduct(key: number, text: string) {
-    const p = byName.get(text.trim().toLowerCase());
-    if (!p) return update(key, { picker: text });
+  function pickProduct(key: number, p: QuoteProduct) {
     const c = catalogue(p, currency);
     update(key, {
-      picker: "",
       productId: p.id,
-      description: p.description ? `${p.name}\n${p.description}` : p.name,
+      imageUrl: p.imageUrl,
+      // Long Shopify marketing copy would swamp the quotation; short spec notes are kept.
+      description: p.description && p.description.length <= 200 ? `${p.name}\n${p.description}` : p.name,
       unitPrice: c.price,
       taxRatePct: c.tax,
     });
@@ -232,12 +243,6 @@ export function QuotationForm({
           <h2 className="text-sm font-medium text-stone-800">Items</h2>
           {err("items")?.[0] && <p className="text-xs text-red-600">{err("items")?.[0]}</p>}
         </div>
-        <datalist id="quote-products">
-          {products.map((p) => {
-            const price = currency === "AED" ? p.unitPriceAed : p.unitPrice;
-            return <option key={p.id} value={p.name}>{p.sku ? `${p.sku} · ` : ""}{price === null ? `no ${currency} price` : formatMoneyExact(price, currency)}</option>;
-          })}
-        </datalist>
         <datalist id="tax-rates">{info.rates.map((r) => <option key={r} value={r} />)}</datalist>
 
         <div className="space-y-4">
@@ -248,14 +253,7 @@ export function QuotationForm({
               <div key={l.key} className="rounded-lg border border-stone-200 bg-stone-50/60 p-4">
                 <div className="mb-3 flex flex-wrap items-center gap-3">
                   <span className="text-xs font-medium text-stone-500">Item {i + 1}</span>
-                  <input
-                    list="quote-products"
-                    value={l.picker}
-                    onChange={(ev) => pickProduct(l.key, ev.target.value)}
-                    placeholder={l.productId ? "Change catalogue product…" : "Fill from catalogue…"}
-                    aria-label={`Catalogue product for item ${i + 1}`}
-                    className={cx(inputClass, "max-w-xs !py-1.5 text-xs")}
-                  />
+                  <ProductSearch products={products} currency={currency} linked={!!l.productId} label={`Catalogue product for item ${i + 1}`} onPick={(p) => pickProduct(l.key, p)} />
                   {l.productId && <span className="text-xs text-emerald-800">Linked to catalogue</span>}
                   {lines.length > 1 && (
                     <button type="button" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="ml-auto text-xs font-medium text-stone-500 hover:text-red-700">
@@ -263,7 +261,9 @@ export function QuotationForm({
                     </button>
                   )}
                 </div>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-12">
+                <div className="flex flex-col gap-4 sm:flex-row">
+                  <LineImage value={l.imageUrl ?? null} onChange={(v) => update(l.key, { imageUrl: v })} label={`item ${i + 1}`} />
+                  <div className="grid flex-1 grid-cols-2 gap-3 sm:grid-cols-12">
                   <Field label="Description" name={`l${l.key}-desc`} error={e("description")} required className="col-span-2 sm:col-span-12">
                     <textarea id={`l${l.key}-desc`} rows={2} value={l.description} onChange={(ev) => update(l.key, { description: ev.target.value })} aria-invalid={!!e("description")} className={inputClass} />
                   </Field>
@@ -289,6 +289,7 @@ export function QuotationForm({
                     <p className="mb-1 text-sm font-medium text-stone-700">Amount</p>
                     <p className="py-2 text-right text-sm font-medium tabular-nums text-stone-900">{c.totals ? formatMoneyExact(c.totals.total, currency) : "—"}</p>
                     {c.totals && c.totals.tax > 0 && <p className="text-right text-xs text-stone-500">incl. {info.tax} {formatMoneyExact(c.totals.tax, currency)}</p>}
+                  </div>
                   </div>
                 </div>
               </div>

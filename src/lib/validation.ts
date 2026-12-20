@@ -2,6 +2,7 @@ import { z } from "zod";
 import { CustomerCategory, EnquiryStage, InteractionType, LeadSource, OrderStatus, PaymentMethod, PaymentType, Priority, Role } from "@/generated/prisma/enums";
 import { dateKeyToDbDate, fromDateTimeLocalValue } from "@/lib/time";
 import { CURRENCIES } from "@/lib/currency";
+import { isImageRef } from "@/lib/quote-image";
 
 /**
  * Matching key for phone numbers: the last 10 digits. "+91 98765 43210",
@@ -183,6 +184,13 @@ export const quotationItemSchema = z
     unitPrice: money("a price"),
     discount: money("a discount"),
     taxRatePct: z.coerce.number({ error: "Enter GST %" }).min(0, "0–100").max(100, "0–100"),
+    imageUrl: z
+      .string()
+      .trim()
+      .nullable()
+      .optional()
+      .transform((v) => v || null)
+      .refine((v) => v === null || isImageRef(v), "Picture couldn't be used. Upload it again"),
   })
   .refine((l) => l.discount <= l.quantity * l.unitPrice + 0.001, { message: "Discount is more than the line amount", path: ["discount"] });
 export type QuotationItemInput = z.infer<typeof quotationItemSchema>;

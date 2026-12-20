@@ -4,6 +4,8 @@ import { Document, Font, Image, Page, StyleSheet, Text, View, renderToBuffer } f
 import { formatMoneyExact } from "@/lib/money";
 import { formatDbDate } from "@/lib/time";
 import { amountInWords, taxRows, type QuoteDoc } from "@/lib/quote-doc";
+import { isShopifyImage, shopifySized, uploadName } from "@/lib/quote-image";
+import { getFile } from "@/lib/storage";
 
 // Embedded font: the built-in PDF fonts have no ₹ glyph. Listed in
 // next.config.ts outputFileTracingIncludes so they ship with the function.
@@ -48,7 +50,9 @@ const s = StyleSheet.create({
 
 const col = { n: { width: "4%" }, desc: { width: "37%" }, qty: { width: "7%" }, rate: { width: "15%" }, disc: { width: "14%" }, gst: { width: "7%" }, amt: { width: "16%" } } as const;
 
-function QuotationPdf({ doc }: { doc: QuoteDoc }) {
+type PdfImage = { data: Buffer; format: "png" | "jpg" };
+
+function QuotationPdf({ doc, images }: { doc: QuoteDoc; images: (PdfImage | null)[] }) {
   const co = doc.company;
   const coAddress = co.address;
   const money = (v: number) => formatMoneyExact(v, doc.currency);
@@ -99,9 +103,15 @@ function QuotationPdf({ doc }: { doc: QuoteDoc }) {
         {doc.items.map((i, n) => (
           <View key={n} style={s.tableRow} wrap={false}>
             <Text style={[s.td, col.n, s.muted]}>{n + 1}</Text>
-            <View style={[s.td, descWidth]}>
-              <Text>{i.description}</Text>
-              {i.sku ? <Text style={[s.muted, { fontSize: 7.5 }]}>SKU {i.sku}</Text> : null}
+            <View style={[s.td, descWidth, { flexDirection: "row", gap: 6 }]}>
+              {images[n] ? (
+                // eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image has no alt
+                <Image src={images[n]!} style={{ width: 42, height: 42, objectFit: "cover", borderRadius: 3 }} />
+              ) : null}
+              <View style={{ flex: 1 }}>
+                <Text>{i.description}</Text>
+                {i.sku ? <Text style={[s.muted, { fontSize: 7.5 }]}>SKU {i.sku}</Text> : null}
+              </View>
             </View>
             <Text style={[s.td, col.qty, s.right]}>{i.quantity}</Text>
             <Text style={[s.td, col.rate, s.right]}>{money(i.unitPrice)}</Text>
@@ -160,8 +170,38 @@ function Block({ title, text, flex }: { title: string; text: string; flex?: bool
   );
 }
 
-export function renderQuotationPdf(doc: QuoteDoc): Promise<Buffer> {
-  return renderToBuffer(<QuotationPdf doc={doc} />);
+const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+
+function sniff(b: Buffer): PdfImage | null {
+  if (b[0] === 0xff && b[1] === 0xd8) return { data: b, format: "jpg" };
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return { data: b, format: "png" };
+  return null; // e.g. WebP, which the PDF renderer can't embed
+}
+
+/** Fetches a line picture for the PDF; any failure just leaves the line without one. */
+async function loadImage(value: string | null): Promise<PdfImage | null> {
+  if (!value) return null;
+  try {
+    if (isShopifyImage(value)) {
+      const res = await fetch(shopifySized(value, 300), { signal: AbortSignal.timeout(6000), redirect: "error" });
+      if (!res.ok || Number(res.headers.get("content-length") ?? 0) > MAX_IMAGE_BYTES) return null;
+      const b = Buffer.from(await res.arrayBuffer());
+      return b.length > MAX_IMAGE_BYTES ? null : sniff(b);
+    }
+    const name = uploadName(value);
+    if (!name) return null;
+    const stream = await getFile(`quote-images/${name}`);
+    if (!stream) return null;
+    return sniff(Buffer.from(await new Response(stream).arrayBuffer()));
+  } catch (e) {
+    console.error("[quotation pdf] picture skipped:", e instanceof Error ? e.message : e);
+    return null;
+  }
+}
+
+export async function renderQuotationPdf(doc: QuoteDoc): Promise<Buffer> {
+  const images = await Promise.all(doc.items.map((i) => loadImage(i.image)));
+  return renderToBuffer(<QuotationPdf doc={doc} images={images} />);
 }
 
 /** Response for a PDF download, with a safe file name. */
