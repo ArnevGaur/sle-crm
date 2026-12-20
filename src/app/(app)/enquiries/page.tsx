@@ -85,7 +85,7 @@ async function EnquiryResults({ searchParams }: { searchParams: PageProps<"/enqu
           {options(SOURCE_LABELS).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
         {filters.followUp && <input type="hidden" name="followUp" value={filters.followUp} />}
-        <button className="h-9 rounded-lg border border-stone-900/[0.12] bg-white px-3.5 text-sm font-medium transition-colors hover:bg-stone-50">Filter</button>
+        <button className="h-[38px] rounded-lg border border-stone-900/[0.14] bg-white px-3.5 text-sm font-medium transition-colors hover:bg-stone-50">Filter</button>
         {filtered && <Link href="/enquiries" className="self-center px-2 text-sm text-stone-500 hover:text-stone-800">Clear</Link>}
       </form>
 

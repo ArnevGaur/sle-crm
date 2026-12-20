@@ -54,7 +54,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/orders">["s
           <option value="due">Balance due</option>
           <option value="paid">Fully paid</option>
         </select>
-        <button className="h-9 rounded-lg border border-stone-900/[0.12] bg-white px-3.5 text-sm font-medium transition-colors hover:bg-stone-50">Filter</button>
+        <button className="h-[38px] rounded-lg border border-stone-900/[0.14] bg-white px-3.5 text-sm font-medium transition-colors hover:bg-stone-50">Filter</button>
       </form>
 
       {due.length > 0 && (

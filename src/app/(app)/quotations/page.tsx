@@ -50,7 +50,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/quotations"
           <option value="all">Everything (incl. revised)</option>
           {options(QUOTATION_STATUS_LABELS).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
-        <button className="h-9 rounded-lg border border-stone-900/[0.12] bg-white px-3.5 text-sm font-medium transition-colors hover:bg-stone-50">Filter</button>
+        <button className="h-[38px] rounded-lg border border-stone-900/[0.14] bg-white px-3.5 text-sm font-medium transition-colors hover:bg-stone-50">Filter</button>
       </form>
 
       {rows.length === 0 ? (
