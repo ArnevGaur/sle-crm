@@ -21,7 +21,11 @@ export async function saveProductAction(productId: string | null, _prev: FormSta
     const clash = await db.product.findFirst({ where: { sku: { equals: data.sku, mode: "insensitive" }, NOT: productId ? { id: productId } : undefined }, select: { name: true } });
     if (clash) return { error: `SKU ${data.sku} is already used by ${clash.name}.`, fieldErrors: { sku: ["Already in use"] }, values };
   }
-  const clash = await db.product.findFirst({ where: { name: { equals: data.name, mode: "insensitive" }, NOT: productId ? { id: productId } : undefined }, select: { id: true } });
+  // Only a new or renamed product must have a unique name: the Shopify catalogue
+  // already has variants that share a name, and those must stay editable.
+  const current = productId ? await db.product.findUnique({ where: { id: productId }, select: { name: true } }) : null;
+  const renamed = !current || current.name.trim().toLowerCase() !== data.name.trim().toLowerCase();
+  const clash = renamed && (await db.product.findFirst({ where: { name: { equals: data.name, mode: "insensitive" }, NOT: productId ? { id: productId } : undefined }, select: { id: true } }));
   if (clash) return { error: "A product with this name already exists.", fieldErrors: { name: ["Already exists"] }, values };
 
   if (productId) await db.product.update({ where: { id: productId }, data });

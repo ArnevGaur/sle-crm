@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { db } from "@/lib/db";
 import { formatMoneyExact } from "@/lib/money";
+import { imageSrc } from "@/lib/quote-image";
 import { Badge, ButtonLink, EmptyState, PageHeader, TableSkeleton, filterClass } from "@/components/ui";
 import { str } from "@/components/lists/pagination";
 
@@ -60,9 +61,17 @@ async function Products({ searchParams }: { searchParams: PageProps<"/products">
             <tbody className="divide-y divide-stone-100">
               {rows.map((p) => (
                 <tr key={p.id} className={`relative transition-colors hover:bg-stone-50 ${p.active ? "" : "text-stone-400"}`}>
-                  <td className="px-4 py-3">
-                    {canManage ? <Link href={`/products/${p.id}`} className="font-medium hover:text-emerald-800 after:absolute after:inset-0">{p.name}</Link> : <span className="font-medium">{p.name}</span>}
-                    {!p.active && <span className="ml-2"><Badge className="bg-white text-stone-500 ring-stone-900/10">Inactive</Badge></span>}
+                  <td className="px-4 py-2">
+                    <div className="flex items-center gap-3">
+                      <span className={`size-10 shrink-0 overflow-hidden rounded-md border border-stone-900/[0.06] bg-stone-50 ${p.active ? "" : "opacity-50"}`}>
+                        {/* eslint-disable-next-line @next/next/no-img-element -- Shopify CDN or private upload */}
+                        {p.imageUrl && <img src={imageSrc(p.imageUrl, { width: 96 })!} alt="" loading="lazy" className="size-full object-cover" />}
+                      </span>
+                      <span>
+                        {canManage ? <Link href={`/products/${p.id}`} className="font-medium hover:text-emerald-800 after:absolute after:inset-0">{p.name}</Link> : <span className="font-medium">{p.name}</span>}
+                        {!p.active && <span className="ml-2"><Badge className="bg-white text-stone-500 ring-stone-900/10">Inactive</Badge></span>}
+                      </span>
+                    </div>
                   </td>
                   <td className="px-4 py-3 font-mono text-xs">{p.sku ?? "—"}</td>
                   <td className="px-4 py-3">{p.category ?? "—"}</td>

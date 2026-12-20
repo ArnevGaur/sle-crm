@@ -267,6 +267,7 @@ export const productSchema = z.object({
   unitPrice: optionalMoney.refine((v) => v !== null, "Enter a price"),
   unitPriceAed: optionalMoney,
   taxRatePct: z.coerce.number({ error: "Enter GST %" }).min(0, "0–100").max(100, "0–100"),
+  imageUrl: optionalText(600).refine((v) => v === null || isImageRef(v), "Photo couldn't be used. Upload it again"),
   active: checkbox,
 });
 

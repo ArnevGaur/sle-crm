@@ -28,7 +28,7 @@ async function EditProduct({ params }: { params: PageProps<"/products/[id]">["pa
     <ProductForm
       action={saveProductAction.bind(null, p.id)}
       submitLabel="Save product"
-      defaults={{ name: p.name, sku: p.sku, category: p.category, description: p.description, unitPrice: p.unitPrice.toString(), unitPriceAed: p.unitPriceAed?.toString() ?? null, taxRatePct: p.taxRatePct.toString(), active: p.active }}
+      defaults={{ name: p.name, sku: p.sku, category: p.category, description: p.description, unitPrice: p.unitPrice.toString(), unitPriceAed: p.unitPriceAed?.toString() ?? null, taxRatePct: p.taxRatePct.toString(), imageUrl: p.imageUrl, active: p.active }}
     />
   );
 }

@@ -1,21 +1,32 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import type { FormState } from "@/lib/validation";
 import { GST_RATES } from "@/lib/labels";
 import { Alert, Button, ButtonLink, Field, inputClass } from "@/components/ui";
+import { LineImage } from "./line-image";
 
-export type ProductDefaults = { name?: string; sku?: string | null; category?: string | null; description?: string | null; unitPrice?: string; unitPriceAed?: string | null; taxRatePct?: string; active?: boolean };
+export type ProductDefaults = { name?: string; sku?: string | null; category?: string | null; description?: string | null; unitPrice?: string; unitPriceAed?: string | null; taxRatePct?: string; imageUrl?: string | null; active?: boolean };
 
 export function ProductForm({ action, defaults, submitLabel }: { action: (prev: FormState, fd: FormData) => Promise<FormState>; defaults: ProductDefaults; submitLabel: string }) {
   const [state, formAction, pending] = useActionState(action, {});
   const v = (k: Exclude<keyof ProductDefaults, "active">) => state.values?.[k] ?? defaults[k] ?? "";
   const err = (k: string) => state.fieldErrors?.[k];
   const active = state.values ? state.values.active === "on" : (defaults.active ?? true);
+  const [imageUrl, setImageUrl] = useState<string | null>(state.values?.imageUrl || defaults.imageUrl || null);
   return (
     <form action={formAction} className="space-y-6">
       {state.error && <Alert>{state.error}</Alert>}
+      <input type="hidden" name="imageUrl" value={imageUrl ?? ""} />
       <section className="grid grid-cols-1 gap-4 rounded-2xl border border-stone-900/[0.08] bg-white p-6 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <p className="mb-1.5 text-sm font-medium text-stone-700">Photo</p>
+          <div className="flex items-start gap-4">
+            <LineImage value={imageUrl} onChange={setImageUrl} label="this product" />
+            <p className="max-w-sm text-xs text-stone-500">Shown in the product search and on quotations that include this product. Shopify products already have their main photo.</p>
+          </div>
+          {err("imageUrl") && <p className="mt-1 text-xs text-red-600">{err("imageUrl")?.[0]}</p>}
+        </div>
         <Field label="Product name" name="name" error={err("name")} required className="sm:col-span-2">
           <input id="name" name="name" defaultValue={v("name")} required className={inputClass} />
         </Field>
