@@ -329,3 +329,23 @@ export function invalid(error: z.ZodError, values: Record<string, string>): Form
     values,
   };
 }
+
+// ── Marketing campaigns ─────────────────────────────────────────────────────
+
+export const campaignSchema = z
+  .object({
+    name: requiredText("Campaign name", 120),
+    channel: z.enum(["EMAIL", "WHATSAPP"], { error: "Choose email or WhatsApp" }),
+    audience: z.string().default("{}"),
+    subject: optionalText(150),
+    body: z.string().trim().min(1, "Write the message").max(4000, "Keep the message under 4,000 characters"),
+    ctaLabel: optionalText(40),
+    ctaUrl: optionalText(500).pipe(z.url({ protocol: /^https?$/, error: "Enter a full link starting with https://" }).nullable()),
+    waTemplate: optionalText(100).pipe(z.string().regex(/^[a-z0-9_]+$/, "Template names use lowercase letters, numbers and _").nullable()),
+    waLanguage: optionalText(10),
+  })
+  .superRefine((v, ctx) => {
+    if (v.channel === "EMAIL" && !v.subject) ctx.addIssue({ code: "custom", path: ["subject"], message: "Add a subject line" });
+    if (v.ctaLabel && !v.ctaUrl) ctx.addIssue({ code: "custom", path: ["ctaUrl"], message: "Add the link for the button" });
+    if (v.ctaUrl && !v.ctaLabel) ctx.addIssue({ code: "custom", path: ["ctaLabel"], message: "Add the button text" });
+  });

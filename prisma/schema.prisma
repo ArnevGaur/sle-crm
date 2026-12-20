@@ -50,6 +50,8 @@ model User {
   paymentsRecorded    Payment[]
   attachmentsUploaded Attachment[]
   importBatches       ImportBatch[]
+  campaignsCreated    Campaign[]
+  campaignSends       CampaignRecipient[]
 }
 
 // Human-readable sequential IDs (SLE-C-00001, ENQ-00001, QTN-00001, ORD-00001 …).
@@ -107,8 +109,12 @@ model Customer {
   lastInteractionAt DateTime?
 
   // Consent captured now so Phase 2 campaigns can respect opt-in from day one.
-  emailOptIn    Boolean @default(false)
-  whatsappOptIn Boolean @default(false)
+  emailOptIn          Boolean   @default(false)
+  whatsappOptIn       Boolean   @default(false)
+  // Set when the customer clicks Unsubscribe in a marketing email; they get no more campaign emails.
+  emailUnsubscribedAt DateTime?
+  // Random, unguessable key used in unsubscribe links. Created the first time they're emailed.
+  marketingToken      String?   @unique
 
   // Reserved for Phase 2 Shopify linking.
   shopifyCustomerId String? @unique
@@ -124,6 +130,7 @@ model Customer {
   quotations        Quotation[]
   orders            Order[]
   leadEvents        LeadEvent[]
+  campaignSends     CampaignRecipient[]
 
   // Set when this customer was created by a spreadsheet import (so the import can be undone).
   importBatchId String?
@@ -565,4 +572,70 @@ model ImportBatch {
 
   customers Customer[]
   enquiries Enquiry[]
+}
+
+// ───────────────────────────── Marketing: campaigns ─────────────────────────────
+
+enum CampaignChannel {
+  EMAIL
+  WHATSAPP
+}
+
+enum CampaignStatus {
+  DRAFT
+  SENDING // recipients fixed; email batches or the WhatsApp queue in progress
+  SENT
+}
+
+enum RecipientStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+// One invite or update sent to a segment of customers by email or WhatsApp.
+model Campaign {
+  id          String          @id @default(cuid())
+  code        String          @unique // CMP-00001
+  name        String
+  channel     CampaignChannel
+  status      CampaignStatus  @default(DRAFT)
+  audience    Json // AudienceFilter (src/lib/marketing.ts)
+  subject     String? // email only
+  body        String // {{name}} is replaced with the customer's first name
+  ctaLabel    String? // email button
+  ctaUrl      String?
+  waTemplate  String? // Meta-approved template for automatic WhatsApp sending
+  waLanguage  String?
+  createdById String?
+  createdBy   User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  startedAt   DateTime?
+  completedAt DateTime?
+
+  recipients CampaignRecipient[]
+
+  @@index([createdAt])
+}
+
+// Who a campaign went to, fixed when sending starts.
+model CampaignRecipient {
+  id         String          @id @default(cuid())
+  campaignId String
+  campaign   Campaign        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  customerId String
+  customer   Customer        @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  address    String // email address or WhatsApp number at the time of sending
+  status     RecipientStatus @default(PENDING)
+  sentAt     DateTime?
+  sentById   String?
+  sentBy     User?           @relation(fields: [sentById], references: [id], onDelete: SetNull)
+  providerId String? // Resend / WhatsApp message id
+  error      String?
+
+  @@unique([campaignId, customerId])
+  @@index([campaignId, status])
+  @@index([customerId])
 }

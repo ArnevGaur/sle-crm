@@ -7,6 +7,7 @@ const PREFIX = {
   requirement: "REQ-",
   quotation: "QTN-",
   order: "ORD-",
+  campaign: "CMP-",
 } as const;
 
 /**

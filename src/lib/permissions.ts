@@ -23,6 +23,11 @@ const PERMISSIONS = {
   "interaction:log": ["ADMIN", "MANAGEMENT", "SALES", "ACCOUNTS", "MARKETING"],
   "lead:manage": ["ADMIN", "MANAGEMENT"],
   "user:manage": ["ADMIN"],
+  // Marketing: see campaigns and work the WhatsApp click-to-send queue.
+  "campaign:view": ["ADMIN", "MANAGEMENT", "MARKETING", "SALES"],
+  "campaign:whatsapp": ["ADMIN", "MANAGEMENT", "MARKETING", "SALES"],
+  // Create campaigns and send email / automatic WhatsApp to a whole segment.
+  "campaign:manage": ["ADMIN", "MANAGEMENT", "MARKETING"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

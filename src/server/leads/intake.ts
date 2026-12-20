@@ -13,7 +13,7 @@ import { ingestWhatsApp, type WaPayload } from "./whatsapp";
 export type LeadPayload =
   | { kind: "meta-webhook"; leadgenId: string; pageId: string; formId?: string; adId?: string; createdTime?: number }
   | { kind: "meta-lead"; pageId: string; lead: MetaLead }
-  | { kind: "website"; fields: [string, string][]; page?: string | null }
+  | { kind: "website"; fields: [string, string][]; page?: string | null; ip?: string }
   | WaPayload;
 
 const MAX_ATTEMPTS = 5;

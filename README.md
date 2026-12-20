@@ -9,8 +9,8 @@ Phase 1 of the SLE CRM (see `SLE_CRM_Development_Plan.pdf`).
 | 3 | Enquiry Management | ✅ Built |
 | 4 | Requirement Sheet | ✅ Built |
 | 5 | Quotation Engine | ✅ Built |
-| 6 | Order Management | Schema ready, screens next |
-| 7 | Payment Tracking | Schema ready, screens next |
+| 6 | Order Management | ✅ Built |
+| 7 | Payment Tracking | ✅ Built |
 | 8 | Testing & deployment | — |
 
 ## What works today
@@ -82,23 +82,32 @@ Phase 1 of the SLE CRM (see `SLE_CRM_Development_Plan.pdf`).
   - Messages from existing customers, and SLE's replies sent from the app, are logged on the customer's timeline. Messages within 30 minutes are grouped into one entry.
   - A returning customer with no open enquiry and no chat in the last 3 days gets a new enquiry.
   - The number is connected with the **Connect WhatsApp Business app** button (Meta Embedded Signup).
+- **SLE's own website** (soullovenearth.in contact form) posts from the visitor's browser to `/api/hooks/contact`. It has no secret; instead it only accepts requests from the origins in `WEBSITE_ORIGINS`, has a honeypot field and minimum fill time, and allows 5 messages per visitor per 10 minutes. It needs a name plus an email or phone.
 - **Website / WordPress forms** post to a secret-protected webhook. Common field names are recognised automatically (Contact Form 7, WPForms, Elementor, Zapier); any other answers are kept on the enquiry.
 - Each lead is stored before it is processed, so nothing is lost if Meta is briefly unreachable. Failed leads are retried by a daily job or with the Retry button.
 - The same lead arriving twice is skipped.
 - Customers are matched by phone (last 10 digits) or email. A repeat lead within 14 days is added to that customer's open enquiry instead of opening a new one.
 - New enquiries go to `LEAD_ASSIGNEE_EMAIL` if set, otherwise to Enquiries → Unassigned.
 
+**Marketing** (Marketing; Admin, Management and Marketing create campaigns, Sales can work the WhatsApp queue)
+- **Campaigns** send a sales invite or an update to a segment: everyone, open leads, customers who ordered, lost leads or contacts with no enquiry, narrowed by lead source, customer type, city and date added. The form shows a live count and a preview, and starts from ready-made invite and update messages. `{{name}}` becomes the person's first name.
+- **Email** goes to everyone in the segment with an email address who hasn't unsubscribed, through Resend, in batches of 100. Each email has an unsubscribe link (`/u/<token>`) and the one-click unsubscribe header Gmail and Apple Mail use. "Send me a test" sends a copy to your own login email. If sending stops part-way (time limit, provider error), Resume sends the rest and Retry re-sends failures.
+- **WhatsApp** goes only to customers marked "WhatsApp opt-in". Click-to-send: the campaign page lists each person with an **Open WhatsApp** button that opens the chat with their personalised message ready; staff press Send in WhatsApp and the CRM marks them as sent. Skipped people can be put back in the queue.
+- **Automatic WhatsApp** (optional): with `WA_PHONE_NUMBER_ID` set and a Meta-approved template name on the campaign, "Send automatically" sends the template to the whole queue through the Cloud API. Templates take one variable, `{{1}}`, the first name. Meta charges per marketing message.
+- Every message sent is logged on the customer's timeline, and unsubscribes show under Consent on the customer page.
+- Off Vercel without a Resend key, emails are written to `./.outbox` instead of being sent (dry run).
+
 **Dashboard**: open enquiries, new this week, overdue follow-ups, 90-day conversion rate, balance due on orders, my follow-ups due, pipeline by stage, enquiries by source. Accounts sees balance due, this month's receipts and the oldest unpaid orders.
 
 **Access control**: email/password sign-in with role-based permissions.
 
-| Role | Customers | Enquiries | Requirements | Quotations | Orders | Payments | Products & settings | Team & access |
-|---|---|---|---|---|---|---|---|---|
-| Admin | edit | edit | edit | edit + approve | edit + cancel | record | edit | ✅ |
-| Management | edit | edit | edit | edit + approve | edit + cancel | record | edit | — |
-| Sales | edit | edit | edit | edit (needs approval to send) | create + update | view | view products | — |
-| Accounts | view + log interactions | — | — | view | view | record | view products | — |
-| Marketing | view + log interactions | — | — | — | — | — | — | — |
+| Role | Customers | Enquiries | Requirements | Quotations | Orders | Payments | Marketing | Products & settings | Team & access |
+|---|---|---|---|---|---|---|---|---|---|
+| Admin | edit | edit | edit | edit + approve | edit + cancel | record | create + send | edit | ✅ |
+| Management | edit | edit | edit | edit + approve | edit + cancel | record | create + send | edit | — |
+| Sales | edit | edit | edit | edit (needs approval to send) | create + update | view | view + WhatsApp queue | view products | — |
+| Accounts | view + log interactions | — | — | view | view | record | — | view products | — |
+| Marketing | view + log interactions | — | — | — | — | — | create + send | — | — |
 
 Permissions live in [src/lib/permissions.ts](src/lib/permissions.ts) and are enforced on every page and every server action, not just hidden in the UI.
 
@@ -135,6 +144,9 @@ Other scripts: `npm run typecheck`, `npm run lint`, `npm run build`, `npm run db
 | `META_APP_ID`, `META_WA_CONFIG_ID` | Meta App ID and the Embedded Signup configuration ID; they enable the "Connect WhatsApp" button. |
 | `LEAD_ASSIGNEE_EMAIL` | Optional: assign every automatic lead to this user. |
 | `CRON_SECRET` | Protects the daily retry job (`vercel.json`). |
+| `WEBSITE_ORIGINS` | Optional: comma-separated sites allowed to post to `/api/hooks/contact`. Default `https://soullovenearth.in,https://www.soullovenearth.in`. |
+| `RESEND_API_KEY`, `MARKETING_FROM` | Resend API key and the verified sender for marketing emails, e.g. `Soul Love & Earth <hello@updates.soullovenearth.in>`. Without them on Vercel, email campaigns can't be sent. |
+| `WA_PHONE_NUMBER_ID` | Optional: the WhatsApp Business number's ID. With it, campaigns that name an approved template can be sent automatically (uses `META_ACCESS_TOKEN`, which then also needs `whatsapp_business_messaging`). |
 | `BLOB_READ_WRITE_TOKEN` | Set automatically when a **private** Vercel Blob store is connected to the project; stores requirement photos and files. Without it (local development) files are saved to `./.uploads`. |
 
 ## Architecture
@@ -173,4 +185,3 @@ Any Node host with PostgreSQL works (for example Vercel + Neon/Supabase, Render,
 - Rate-limit the login form.
 - A password-change screen for users (today an admin resets passwords from Team & access).
 - Customer categories and lead sources are fixed lists. Confirm them with SLE; they're quick to change in the schema.
-- File storage for requirement-sheet images (needed in Milestone 4).

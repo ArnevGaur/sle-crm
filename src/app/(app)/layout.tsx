@@ -56,6 +56,7 @@ async function navItems(): Promise<{ items: NavItem[]; user: Awaited<ReturnType<
     items.push({ href: "/orders", label: "Orders", icon: "orders" });
     items.push({ href: "/payments", label: "Payments", icon: "payments" });
   }
+  if (can(user.role, "campaign:view")) items.push({ href: "/marketing", label: "Marketing", icon: "marketing" });
   if (can(user.role, "product:view")) items.push({ href: "/products", label: "Products", icon: "products" });
   if (can(user.role, "lead:manage")) items.push({ href: "/admin/leads", label: "Lead capture", icon: "leads", group: "admin" });
   if (can(user.role, "settings:manage")) items.push({ href: "/admin/settings", label: "Company & quotations", icon: "settings", group: "admin" });
@@ -74,6 +75,7 @@ async function Palette() {
   if (can(user.role, "customer:edit")) create.push({ label: "New customer", href: "/customers/new", group: "Create" });
   if (can(user.role, "requirement:edit")) create.push({ label: "New requirement sheet", href: "/requirements/new", group: "Create" });
   if (can(user.role, "quotation:edit")) create.push({ label: "New quotation", href: "/quotations/new", group: "Create", keywords: "quote" });
+  if (can(user.role, "campaign:manage")) create.push({ label: "New campaign", href: "/marketing/new", group: "Create", keywords: "marketing email whatsapp invite broadcast" });
   const goTo: PaletteAction[] = items.map((i) => ({ label: i.label, href: i.href, group: "Go to" }));
   return <CommandPalette actions={[...create, ...goTo]} />;
 }

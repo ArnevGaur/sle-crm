@@ -9,7 +9,7 @@ import { formatMoneyExact } from "@/lib/money";
 import { summarisePayments } from "@/lib/order-math";
 import { getOrder } from "@/server/queries/orders";
 import { Alert, ButtonLink, Card, DescriptionList, PageHeader, Skeleton, cx } from "@/components/ui";
-import { OrderStatusBadge, PaymentStatusBadge, StageBadge } from "@/components/badges";
+import { OrderStatusBadge, PaymentStatusBadge } from "@/components/badges";
 import { AnimatedMoney } from "@/components/animated-number";
 import { DeleteButton, DeliveryForm, PaymentForm, StatusControls } from "./controls";
 
@@ -43,8 +43,6 @@ async function OrderDetail({ params }: { params: PageProps<"/orders/[id]">["para
             <OrderStatusBadge status={o.status} />
             <PaymentStatusBadge status={o.paymentStatus} />
             <span>for <Link href={`/customers/${o.customer.id}`} className="font-medium text-stone-800 hover:text-emerald-800">{o.customer.name}</Link></span>
-            <span>·</span>
-            <span className="font-medium text-stone-800 tabular-nums">{money(o.orderValue)}</span>
           </span>
         }
         actions={o.quotation && <ButtonLink href={`/api/quotations/${o.quotation.id}/pdf`} target="_blank" variant="secondary" prefetch={false}>Quotation PDF</ButtonLink>}
@@ -79,13 +77,13 @@ async function OrderDetail({ params }: { params: PageProps<"/orders/[id]">["para
             {o.payments.length > 0 && (
               <div className="-mx-5 mt-5 overflow-x-auto border-t border-stone-900/[0.06]">
                 <table className="min-w-full text-sm">
-                  <thead className="text-left text-xs text-stone-500">
+                  <thead className="bg-stone-50 text-left text-xs text-stone-500">
                     <tr>
-                      <th className="px-5 py-2.5 font-normal">Date</th>
-                      <th className="px-3 py-2.5 font-normal">Type</th>
-                      <th className="px-3 py-2.5 font-normal">Method</th>
-                      <th className="px-3 py-2.5 font-normal">Reference</th>
-                      <th className="px-3 py-2.5 text-right font-normal">Amount</th>
+                      <th className="px-5 py-2.5 font-medium">Date</th>
+                      <th className="px-3 py-2.5 font-medium">Type</th>
+                      <th className="px-3 py-2.5 font-medium">Method</th>
+                      <th className="px-3 py-2.5 font-medium">Reference</th>
+                      <th className="px-3 py-2.5 text-right font-medium">Amount</th>
                       {canPay && <th className="px-5 py-2.5"><span className="sr-only">Remove</span></th>}
                     </tr>
                   </thead>
@@ -98,7 +96,7 @@ async function OrderDetail({ params }: { params: PageProps<"/orders/[id]">["para
                         <td className="px-3 py-2.5">
                           <span className="font-mono text-xs">{p.reference ?? "—"}</span>
                           {p.notes && <span className="block text-xs text-stone-500">{p.notes}</span>}
-                          <span className="block text-xs text-stone-400">Recorded by {p.recordedBy?.name ?? "—"}, {formatDateTime(p.createdAt)}</span>
+                          <span className="block text-xs text-stone-500">Recorded by {p.recordedBy?.name ?? "—"}, {formatDateTime(p.createdAt)}</span>
                         </td>
                         <td className={cx("px-3 py-2.5 text-right whitespace-nowrap tabular-nums", p.type === "REFUND" ? "text-red-700" : "text-stone-900")}>
                           {p.type === "REFUND" ? `− ${money(p.amount)}` : money(p.amount)}
@@ -136,12 +134,12 @@ async function OrderDetail({ params }: { params: PageProps<"/orders/[id]">["para
               <table className="min-w-full text-sm">
                 <thead className="bg-stone-50 text-left text-xs text-stone-500">
                   <tr>
-                    <th className="px-5 py-2.5 font-normal">Description</th>
-                    <th className="px-3 py-2.5 text-right font-normal">Qty</th>
-                    <th className="px-3 py-2.5 text-right font-normal">Rate</th>
-                    {hasDiscount && <th className="px-3 py-2.5 text-right font-normal">Discount</th>}
-                    <th className="px-3 py-2.5 text-right font-normal">{taxLabel}</th>
-                    <th className="px-5 py-2.5 text-right font-normal">Amount</th>
+                    <th className="px-5 py-2.5 font-medium">Description</th>
+                    <th className="px-3 py-2.5 text-right font-medium">Qty</th>
+                    <th className="px-3 py-2.5 text-right font-medium">Rate</th>
+                    {hasDiscount && <th className="px-3 py-2.5 text-right font-medium">Discount</th>}
+                    <th className="px-3 py-2.5 text-right font-medium">{taxLabel}</th>
+                    <th className="px-5 py-2.5 text-right font-medium">Amount</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100">
@@ -231,7 +229,7 @@ async function OrderDetail({ params }: { params: PageProps<"/orders/[id]">["para
                 { label: "Customer", value: <Link href={`/customers/${o.customer.id}`} className="hover:text-emerald-800">{o.customer.name}</Link> },
                 { label: "Phone", value: o.customer.phone },
                 { label: "Quotation", value: o.quotation && <Link href={`/quotations/${o.quotation.id}`} className="hover:text-emerald-800">{o.quotation.code}</Link> },
-                { label: "Enquiry", value: o.enquiry && <span className="flex flex-wrap items-center gap-1.5"><Link href={`/enquiries/${o.enquiry.id}`} className="hover:text-emerald-800">{o.enquiry.code}</Link><StageBadge stage={o.enquiry.stage} /></span> },
+                { label: "Enquiry", value: o.enquiry && <Link href={`/enquiries/${o.enquiry.id}`} className="hover:text-emerald-800">{o.enquiry.code}</Link> },
                 { label: "Ordered", value: formatDbDate(o.orderedOn) },
                 { label: "Created by", value: o.createdBy?.name },
               ]}
@@ -269,7 +267,7 @@ function OrderProgress({ status, dates }: { status: (typeof ORDER_FLOW)[number] 
               <p className={cx("mt-2 truncate text-xs", current ? "font-medium text-stone-900" : "text-stone-500")}>
                 {current && status === "PAYMENT_PENDING" ? ORDER_STATUS_LABELS.PAYMENT_PENDING : ORDER_STATUS_LABELS[s]}
               </p>
-              {date && reached && <p className="truncate text-xs text-stone-400 tabular-nums">{formatDbDate(date)}</p>}
+              {date && reached && <p className="truncate text-xs text-stone-500 tabular-nums">{formatDbDate(date)}</p>}
             </li>
           );
         })}

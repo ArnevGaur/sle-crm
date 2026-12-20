@@ -48,7 +48,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/payments">[
   return (
     <>
       <ViewTabs basePath="/payments" views={views} isActive={isView} />
-      <form className="mb-4 flex flex-wrap gap-2">
+      <form className="mb-4 flex flex-wrap gap-2" role="search">
         <input type="month" name="month" defaultValue={month ?? ""} aria-label="Month" className={filterClass} />
         <select name="type" defaultValue={filters.type ?? ""} aria-label="Type" className={filterClass}>
           <option value="">Any type</option>
@@ -61,14 +61,16 @@ async function Results({ searchParams }: { searchParams: PageProps<"/payments">[
         <button className="h-[38px] rounded-lg border border-stone-900/[0.14] bg-white px-3.5 text-sm font-medium transition-colors hover:bg-stone-50">Filter</button>
       </form>
 
-      <div className="mb-6 flex flex-wrap gap-4">
-        {(totals.length ? totals : [{ currency: "INR", amount: 0 }]).map((t) => (
-          <div key={t.currency} className="min-w-56 rounded-2xl border border-stone-900/[0.08] bg-white px-5 py-4">
-            <p className="text-sm text-stone-500">Net received{month ? ` in ${monthLabel(month)}` : ""}{totals.length > 1 ? ` (${t.currency})` : ""}</p>
-            <p className="mt-2 text-[28px] leading-8 tabular-nums text-stone-900">{formatMoneyExact(t.amount, t.currency)}</p>
-          </div>
+      <p className="mb-4 text-sm text-stone-600">
+        Net received{month ? ` in ${monthLabel(month)}` : ""}:{" "}
+        {(totals.length ? totals : [{ currency: "INR", amount: 0 }]).map((t, i) => (
+          <span key={t.currency}>
+            {i > 0 && " · "}
+            <span className="font-medium text-stone-900 tabular-nums">{formatMoneyExact(t.amount, t.currency)}</span>
+          </span>
         ))}
-      </div>
+        <span className="text-stone-500"> across {total} payment{total === 1 ? "" : "s"}</span>
+      </p>
 
       {rows.length === 0 ? (
         <EmptyState title="No payments here">Payments are recorded from an order’s page.</EmptyState>

@@ -103,7 +103,7 @@ export function StatusControls(p: { orderId: string; code: string; status: Order
             </div>
           </form>
         ) : (
-          <Button variant="ghost" size="sm" className="text-red-700 hover:bg-red-50" onClick={() => setCancelling(true)}>Cancel order</Button>
+          <Button variant="ghost" size="sm" className="-ml-2.5 text-red-700 hover:bg-red-50" onClick={() => setCancelling(true)}>Cancel order</Button>
         )
       )}
     </div>
@@ -153,16 +153,29 @@ export function DeliveryForm({ orderId, defaults }: { orderId: string; defaults:
 type PaymentState = FormState & { n: number };
 type PaymentProps = { orderId: string; currency: string; balance: number; received: number; firstPayment: boolean; refundOnly: boolean; today: string };
 
+/** Folded behind a button so the order reads payments-first; opens in place and folds again after saving. */
 export function PaymentForm(p: PaymentProps) {
+  const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(async (prev: PaymentState, fd: FormData): Promise<PaymentState> => {
     const r = await recordPaymentAction(p.orderId, prev, fd);
+    if (r.ok) setOpen(false);
     return { ...r, n: prev.n + (r.ok ? 1 : 0) };
   }, { n: 0 });
   useActionToast(state, "Payment recorded");
+  const title = p.refundOnly ? "Record a refund" : "Record a payment";
+
+  if (!open) {
+    return (
+      <Button variant={p.refundOnly ? "secondary" : "primary"} onClick={() => setOpen(true)}>
+        {title}
+      </Button>
+    );
+  }
   return (
-    <form action={action} className="space-y-4">
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-sm font-medium text-stone-900">{p.refundOnly ? "Record a refund" : "Record a payment"}</h3>
+    <form action={action} className="animate-pop space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-medium text-stone-900">{title}</h3>
+        <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>Close</Button>
       </div>
       {state.error && <Alert>{state.error}</Alert>}
       {/* Remounted after each successful save so the fields start empty again. */}
@@ -214,7 +227,7 @@ function PaymentFields(p: PaymentProps & { state: PaymentState; pending: boolean
             )
           }
         >
-          <input id="amount" name="amount" inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} className={inputClass} />
+          <input id="amount" name="amount" inputMode="decimal" required autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} className={inputClass} />
         </Field>
         <Field label="Paid by" name="method" error={err("method")}>
           <select id="method" name="method" defaultValue={v("method", "BANK_TRANSFER")} className={inputClass}>

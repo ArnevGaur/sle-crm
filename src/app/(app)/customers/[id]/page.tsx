@@ -151,7 +151,16 @@ async function CustomerProfile({ params }: { params: PageProps<"/customers/[id]"
                 { label: "Email", value: c.email && <a href={`mailto:${c.email}`} className="hover:underline">{c.email}</a> },
                 { label: "GSTIN / TRN", value: c.gstin },
                 { label: "Address", value: address },
-                { label: "Consent", value: [c.whatsappOptIn && "WhatsApp", c.emailOptIn && "Email"].filter(Boolean).join(", ") || "None recorded" },
+                {
+                  label: "Consent",
+                  value: [
+                    c.whatsappOptIn && "WhatsApp",
+                    c.emailOptIn && !c.emailUnsubscribedAt && "Email",
+                    c.emailUnsubscribedAt && `Unsubscribed from email on ${formatDate(c.emailUnsubscribedAt)}`,
+                  ]
+                    .filter(Boolean)
+                    .join(", ") || "None recorded",
+                },
                 { label: "Added", value: `${formatDate(c.createdAt)}${c.createdBy ? ` by ${c.createdBy.name}` : ""}` },
               ]}
             />

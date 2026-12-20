@@ -1,4 +1,4 @@
-import type { EnquiryStage, OrderStatus, PaymentStatus, Priority, QuotationStatus } from "@/generated/prisma/enums";
+import type { CampaignStatus, EnquiryStage, OrderStatus, PaymentStatus, Priority, QuotationStatus, RecipientStatus } from "@/generated/prisma/enums";
 import {
   ORDER_STATUS_LABELS,
   ORDER_STATUS_STYLES,
@@ -52,4 +52,27 @@ export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
       {PAYMENT_STATUS_LABELS[status]}
     </Badge>
   );
+}
+
+const CAMPAIGN_STATUS: Record<CampaignStatus, { label: string; dot: string }> = {
+  DRAFT: { label: "Draft", dot: "bg-stone-400" },
+  SENDING: { label: "Sending", dot: "bg-emerald-400" },
+  SENT: { label: "Sent", dot: "bg-emerald-600" },
+};
+
+export function CampaignStatusBadge({ status }: { status: CampaignStatus }) {
+  const s = CAMPAIGN_STATUS[status];
+  return <Badge dot={s.dot} className={status === "SENT" ? done : undefined}>{s.label}</Badge>;
+}
+
+const RECIPIENT_STATUS: Record<RecipientStatus, { label: string; dot: string }> = {
+  PENDING: { label: "To send", dot: "bg-stone-400" },
+  SENT: { label: "Sent", dot: "bg-emerald-600" },
+  FAILED: { label: "Failed", dot: "bg-red-600" },
+  SKIPPED: { label: "Skipped", dot: "bg-stone-300" },
+};
+
+export function RecipientStatusBadge({ status }: { status: RecipientStatus }) {
+  const s = RECIPIENT_STATUS[status];
+  return <Badge dot={s.dot} className={status === "SKIPPED" ? muted : undefined}>{s.label}</Badge>;
 }

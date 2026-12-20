@@ -21,5 +21,6 @@ export async function proxy(request: NextRequest) {
 export const config = {
   // api/hooks/* are webhook endpoints called by Meta / websites / cron; each checks its own signature or secret.
   // q/* are customer-facing quotation links, protected by an unguessable token.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/hooks/|q/|.*\\.(?:png|jpg|jpeg|svg|ico|webp)$).*)"],
+  // u/* are email unsubscribe pages, keyed by each customer's random marketing token.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/hooks/|q/|u/|.*\\.(?:png|jpg|jpeg|svg|ico|webp)$).*)"],
 };
